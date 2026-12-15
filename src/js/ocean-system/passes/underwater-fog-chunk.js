@@ -539,6 +539,16 @@ ARestlessOcean.Passes.UnderwaterFogChunk.prototype.attachVolume = function(m){
     return true;
   }
   if(m.onBeforeCompile && m.onBeforeCompile._aroUwVol) return false;
+  //WRAPPED is not GONE. A-Starry-Sky's world lighting wraps every stock material's hook
+  //(chaining ours inside) and adds a define, but leaves customProgramCacheKey alone. Our hook
+  //still runs; only the marker on the OUTERMOST function went missing. Wrapping again on that
+  //put ours in the chain twice and the tag in the key twice ('|aroUwVol|aroUwVol'), and when
+  //the sky's sweep landed after our traversal in the frame, that was one more program for
+  //every object material, and one more underwater variant behind it (sunken-shores,
+  //2026-12-07). So our key function still being installed counts as attached. A sibling that
+  //REPLACES the key as well (a-land's ObjectMaterial on re-adoption) takes the tag with it,
+  //and then we do wrap again, as before.
+  if(m.customProgramCacheKey && m.customProgramCacheKey._aroUwVol) return false;
   const prevHook = m.onBeforeCompile;
   const prevKey = m.customProgramCacheKey;
   const defaultKey = THREE.Material.prototype.customProgramCacheKey;
@@ -548,12 +558,14 @@ ARestlessOcean.Passes.UnderwaterFogChunk.prototype.attachVolume = function(m){
   };
   hook._aroUwVol = true;
   m.onBeforeCompile = hook;
-  m.customProgramCacheKey = function(){
+  const key = function(){
     const base = (!prevKey || prevKey === defaultKey)
       ? (prevHook ? prevHook.toString() : '')
       : prevKey.call(this);
     return base + '|aroUwVol';
   };
+  key._aroUwVol = true;
+  m.customProgramCacheKey = key;
   return true;
 };
 

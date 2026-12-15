@@ -364,6 +364,12 @@ ARestlessOcean.Passes.RefractionGBufferPass.prototype.tick = function(ctx){
   //so the MAIN render still shows the sky. (Mirrors the transmission pass.)
   const _savedBackground = scene.background;
   scene.background = null;
+  //...and the FOG, for the same reason as the background's neighbour: these materials take no
+  //fog, but three keys every program on whether the scene HAS fog, and underwater it carries
+  //ours. Left mounted, the first dive compiled this pass's programs a second time, identical
+  //but for that bit (sunken-shores, 2026-12-07).
+  const _savedFog = scene.fog;
+  scene.fog = null;
   this.renderer.getClearColor(this._clearColor);
   const _savedClearAlpha = this.renderer.getClearAlpha();
   //⚠ try/finally, because this pass leaves the SCENE mutated while it renders:
@@ -393,6 +399,7 @@ ARestlessOcean.Passes.RefractionGBufferPass.prototype.tick = function(ctx){
     this.renderer.setRenderTarget(currentRefractionRT);
     this.renderer.setClearColor(this._clearColor, _savedClearAlpha);
     scene.background = _savedBackground;
+    scene.fog = _savedFog;
 
     for(let i = 0, n = this._swappedMeshes.length; i < n; ++i){
       const entry = this._swappedMeshes[i];

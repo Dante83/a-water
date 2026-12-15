@@ -341,6 +341,12 @@ ARestlessOcean.Passes.TerrainOrthoPass.prototype.tick = function(ctx){
     //gone, horizon — outside range — survived). Restored at the block's end.
     const _foamSavedBackground = scene.background;
     scene.background = null;
+    //...and the FOG, for the same reason as the background's neighbour: these materials take no
+    //fog, but three keys every program on whether the scene HAS fog, and underwater it carries
+    //ours. Left mounted, the first dive compiled this pass's programs a second time, identical
+    //but for that bit (sunken-shores, 2026-12-07).
+    const _foamSavedFog = scene.fog;
+    scene.fog = null;
     //⚠ try/finally, because this pass leaves the SCENE mutated while it renders:
     //every object's material is swapped out. A throw between here and the
     //restore (a shader that fails to compile, a bad uniform) would strand the
@@ -416,6 +422,7 @@ ARestlessOcean.Passes.TerrainOrthoPass.prototype.tick = function(ctx){
       renderer.setRenderTarget(currentRenderTarget);
       renderer.setClearAlpha(prevClearAlpha);
       scene.background = _foamSavedBackground;
+      scene.fog = _foamSavedFog;
     }
     this._staleFrames = 0;
     this._everRendered = true;

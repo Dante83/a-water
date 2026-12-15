@@ -617,10 +617,14 @@ ARestlessOcean.Passes.UnderwaterVolumePass.prototype._renderOccluders = function
   const renderer = this.renderer;
   const prevRT = renderer.getRenderTarget();
   const savedBackground = scene.background;
+  //Depth only, so no fog reaches the map, but fog is part of every program's key: off, so
+  //these are the same programs above and below the surface.
+  const savedFog = scene.fog;
   const prevXr = renderer.xr ? renderer.xr.enabled : false;
   const prevAutoUpdate = renderer.shadowMap.autoUpdate;
   try {
     scene.background = null;
+    scene.fog = null;
     if(renderer.xr) renderer.xr.enabled = false;
     renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(O.target);
@@ -636,6 +640,7 @@ ARestlessOcean.Passes.UnderwaterVolumePass.prototype._renderOccluders = function
   } finally {
     renderer.setRenderTarget(prevRT);
     scene.background = savedBackground;
+    scene.fog = savedFog;
     if(renderer.xr) renderer.xr.enabled = prevXr;
     renderer.shadowMap.autoUpdate = prevAutoUpdate;
     for(let i = 0; i < O.swapped.length; ++i) O.swapped[i].mesh.material = O.swapped[i].original;
@@ -645,6 +650,39 @@ ARestlessOcean.Passes.UnderwaterVolumePass.prototype._renderOccluders = function
   }
   O.stats = {patchesDrawn: patchesDrawn, patchesCulled: patchesCulled, halfM: +half.toFixed(1), texelM: +texel.toFixed(3)};
   return true;
+};
+
+//Compile this pass's programs ahead of the first dive (ReflectionPass.warmUnderwaterShaders,
+//which lifts frustum culling around this call so every caster draws): the occluder map's
+//depth programs, one per kind of caster, and the inject/integrate passes. The occluder map
+//is drawn for a stand-in sun and marked stale, so the first real tick redraws it for the
+//real one. The passes are only compiled, not drawn, against a 1x1 float target: any render
+//target gives the same program key (linear output, no tone mapping), and the real atlases
+//(~180 MB) stay unallocated until someone actually dives.
+ARestlessOcean.Passes.UnderwaterVolumePass.prototype.warm = function(camera, level){
+  if(!this.enabled || !this.injectMaterial || !this.integrateMaterial || !camera) return;
+  if(this.occluderShadow){
+    const sun = this._warmSun || (this._warmSun = new THREE.Vector3(0.2, -0.95, 0.1));
+    this._renderOccluders({camera: camera, fallbackLevel: level || 0.0}, this.maxRangeM, sun);
+    if(this._occ){ this._occ.stats = null; this._occ.age = Infinity; }
+  }
+  const r = this.renderer;
+  if(typeof r.compile !== 'function') return;
+  const rt = this._warmTarget || (this._warmTarget = new THREE.WebGLRenderTarget(1, 1, {
+    format: THREE.RGBAFormat, type: THREE.FloatType, depthBuffer: false, stencilBuffer: false
+  }));
+  const prevRT = r.getRenderTarget();
+  const prevMat = this._quad.material;
+  try {
+    r.setRenderTarget(rt);
+    this._quad.material = this.injectMaterial;
+    r.compile(this._scene, this._camera);
+    this._quad.material = this.integrateMaterial;
+    r.compile(this._scene, this._camera);
+  } finally {
+    this._quad.material = prevMat;
+    r.setRenderTarget(prevRT);
+  }
 };
 
 //(Re)build the atlases when the froxel counts change.
@@ -841,6 +879,7 @@ ARestlessOcean.Passes.UnderwaterVolumePass.prototype.resize = function(){};
 ARestlessOcean.Passes.UnderwaterVolumePass.prototype.dispose = function(){
   this._disposeTargets();
   if(this._causticMean){ this._causticMean.target.dispose(); this._causticMean = null; }
+  if(this._warmTarget){ this._warmTarget.dispose(); this._warmTarget = null; }
   if(this._occ){ this._occ.target.dispose(); this._occ.depthMat.dispose(); if(this._occ.twins) this._occ.twins.dispose(); this._occ = null; }
   if(this.injectMaterial) this.injectMaterial.dispose();
   if(this.integrateMaterial) this.integrateMaterial.dispose();

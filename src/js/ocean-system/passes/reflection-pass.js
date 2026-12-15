@@ -104,14 +104,47 @@ ARestlessOcean.Passes.ReflectionPass.prototype.tick = function(ctx){
   this.renderAboveWaterTransmission(ctx.scene, ctx.camera);
 };
 
-//Drive the one-shot shader warm. Counts down a short delay after the fog chunk
+//Drive the shader warm. The FIRST warm counts down a short delay after the fog chunk
 //is injected so the warmed clipping program builds against the FINAL chunk
 //source — warming earlier would just get invalidated and rebuilt on the dip,
 //defeating the point.
-ARestlessOcean.Passes.ReflectionPass.prototype.tickWarm = function(fogChunkInjected){
-  if(this._shadersWarmed || !fogChunkInjected) return;
-  this._warmCountdown = (this._warmCountdown === undefined) ? 20 : (this._warmCountdown - 1);
-  if(this._warmCountdown <= 0){ this.warmUnderwaterShaders(); }
+//
+//It is NOT one-shot any more. A world keeps making programs long after that first warm:
+//objects stream in, a-land's lighting arrives and adds STARRY_WORLD_LIGHTING to every
+//object material, LODs swap. None of those had underwater variants, so the first dive
+//compiled them all in one frame (measured on sunken-shores, headless Firefox: 81 programs,
+//one 25.9 s frame; the second dive compiled 0). So, while the eye is plainly above water,
+//watch the renderer's program list; once it has changed and then held still for
+//REWARM_QUIET_MS (streaming settled), warm again, at most once per REWARM_MIN_GAP_MS.
+//The compile still happens, but above water, next to the streaming hitch that caused it,
+//not at the moment of the dive. ARestlessOcean.UNDERWATER_REWARM = false turns it off.
+ARestlessOcean.Passes.ReflectionPass.REWARM_QUIET_MS = 1000;
+ARestlessOcean.Passes.ReflectionPass.REWARM_MIN_GAP_MS = 3000;
+ARestlessOcean.Passes.ReflectionPass.prototype.tickWarm = function(fogChunkInjected, aboveWater){
+  if(!fogChunkInjected) return;
+  if(!this._shadersWarmed){
+    this._warmCountdown = (this._warmCountdown === undefined) ? 20 : (this._warmCountdown - 1);
+    if(this._warmCountdown <= 0){ this.warmUnderwaterShaders(); }
+    return;
+  }
+  if(aboveWater !== true || ARestlessOcean.UNDERWATER_REWARM === false) return;
+  const RP = ARestlessOcean.Passes.ReflectionPass;
+  const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+  const key = this._programKey();
+  if(key !== this._seenProgramKey){ this._seenProgramKey = key; this._seenProgramAt = now; return; }
+  if(key === this._warmProgramKey) return;
+  if(now - this._seenProgramAt < RP.REWARM_QUIET_MS) return;
+  if(now - (this._warmedAt || 0) < RP.REWARM_MIN_GAP_MS) return;
+  this.warmUnderwaterShaders(true);
+};
+
+//Which programs exist: three appends new ones to info.programs and splices out disposed
+//ones, so the count plus the newest program's id changes whenever the set does.
+ARestlessOcean.Passes.ReflectionPass.prototype._programKey = function(){
+  const list = this.renderer && this.renderer.info ? this.renderer.info.programs : null;
+  if(!list) return '';
+  const n = list.length;
+  return n + ':' + (n > 0 && list[n - 1] ? list[n - 1].id : 0);
 };
 
 //Render the underwater scene from a camera mirrored across the rest water
@@ -330,40 +363,94 @@ ARestlessOcean.Passes.ReflectionPass.prototype.renderUnderwaterReflection = func
   if(skyMesh){ skyMesh.visible = skyWasVisible; }
 };
 
-//Pre-compile the underwater shader variants during load so the FIRST dip
-//doesn't stall. The only NEW program variant introduced underwater is the
-//clipping one: _renderUnderwaterReflection renders the whole scene with a
-//renderer-level clipping plane, and going from zero clipping planes to one
-//changes NUM_CLIPPING_PLANES, forcing every scene material to recompile the
-//first time it's drawn clipped (the multi-hundred-ms hitch on first
-//submersion; smooth after, once both variants are cached). Nothing else that
-//flips underwater changes a program: the ocean fog and a-starry-sky fog are
-//both linear THREE.Fog sharing ONE program (they differ only in uniform
-//values, and the fog-chunk injection already rebuilt that program above
-//water via its own needsUpdate sweep); .side and .visible are GL state, not
-//defines. So clipping is the whole fix.
+//Pre-compile the underwater shader variants so a dive doesn't stall. Every
+//program the first underwater frames would build, built now:
+//  1. The CLIPPING variants. _renderUnderwaterReflection renders the whole scene
+//     with a renderer-level clipping plane, and going from zero clipping planes
+//     to one changes NUM_CLIPPING_PLANES for every material.
+//  2. The RENDER-TARGET variants. The mirror and the Snell's-window capture draw
+//     into linear targets, and a target's output colour space and tone mapping
+//     are part of every program's key (srgb-linear, NoToneMapping).
+//  3. The ocean drawn from BELOW. .side IS part of three's program key
+//     (flipSided), so the ceiling is its own program, and so is the curtain.
+//     Driven through the waterline's water view (_renderWaterlineWaterView),
+//     which is the native underwater frame's state, onto the canvas, so its
+//     variants are the canvas ones. The real frame draws over it.
+//  4. The light volume's occluder map: a depth (or customDepthMaterial) program
+//     per kind of caster, and the volume's own two passes.
+//  (The ocean fog and a-starry-sky's fog are both THREE.Fog and share a program;
+//  a-land's ocean fog and caustic mode are uniforms.)
 //
-//We warm through the REAL render path, not renderer.compile(): compile() does
+//Frustum culling is lifted for the duration, so what is off screen (behind the
+//camera, past the mirror's view) compiles too. Hidden objects (visible = false)
+//still don't; when they appear they compile above water anyway, which changes
+//the program list and brings tickWarm back for their underwater variants.
+//
+//We warm through the REAL render paths, not renderer.compile(): compile() does
 //NOT bake the global clipping-plane define, so it only re-created the no-clip
 //variants that already existed (measured: Programs still jumped +37 on the
-//first dip after a compile()-based warm). Driving the actual reflection pass
-//once renders the whole visible scene under the clip plane, compiling+linking
-//every clipping variant now (one controlled frame at load) instead of
-//mid-dive. The pass sets and restores its own fog/clip/sky/RT state, so this
-//is self-contained; the throwaway RT contents are discarded. Runs once.
-ARestlessOcean.Passes.ReflectionPass.prototype.warmUnderwaterShaders = function(){
+//first dip after a compile()-based warm). The passes set and restore their own
+//fog/clip/sky/RT state; the throwaway contents are discarded.
+//force: warm again even though a warm already ran (tickWarm's re-warm).
+//After a warm, ARestlessOcean.underwaterWarmStats says what it did.
+ARestlessOcean.Passes.ReflectionPass.prototype.warmUnderwaterShaders = function(force){
   const grid = this.oceanGrid;
-  if(this._shadersWarmed) return;
+  if(this._shadersWarmed && force !== true) return;
   if(!grid.scene || !grid.camera || !this.renderer) return;
   if(!this.target || !this.transmissionTarget) return;
+  const r = this.renderer;
+  const now = function(){ return (typeof performance !== 'undefined') ? performance.now() : Date.now(); };
+  const t0 = now();
+  const programsBefore = r.info && r.info.programs ? r.info.programs.length : 0;
+  const culled = this._warmCulled || (this._warmCulled = []);
+  culled.length = 0;
+  grid.scene.traverse(function(o){
+    if(o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)){
+      o.frustumCulled = false;
+      culled.push(o);
+    }
+  });
+  const prevRT = r.getRenderTarget();
+  const prevAutoClear = r.autoClear;
+  const prevShadowAuto = r.shadowMap ? r.shadowMap.autoUpdate : true;
   try {
-    //Reflection = the clipping warm (the +37). Transmission adds no new
-    //programs (same materials as a normal above-water frame) but is cheap and
-    //keeps the Snell-window source primed too.
-    this.renderUnderwaterReflection(grid.scene, grid.camera);
-    this.renderAboveWaterTransmission(grid.scene, grid.camera);
-  } catch(e){ /* best-effort warm; never break the frame over a precompile */ }
+    //1 + 2: the mirror (clipped) and the Snell-window capture, into their linear targets.
+    try {
+      this.renderUnderwaterReflection(grid.scene, grid.camera);
+      this.renderAboveWaterTransmission(grid.scene, grid.camera);
+    } catch(e){ /* best-effort warm; never break the frame over a precompile */ }
+    //Reuse the shadow maps from here on: a second shadow render buys nothing.
+    if(r.shadowMap) r.shadowMap.autoUpdate = false;
+    //3: the underwater frame itself, onto the canvas (the frame's own render clears it).
+    if(grid._renderWaterlineWaterView && !(r.xr && r.xr.isPresenting)){
+      try {
+        r.setRenderTarget(null);
+        r.autoClear = false;
+        grid._renderWaterlineWaterView();
+      } catch(e){ /* as above */ }
+    }
+    //4: the light volume's occluders and passes.
+    if(grid.underwaterVolumePass && grid.underwaterVolumePass.warm){
+      try {
+        const c = grid.globalCameraPosition;
+        grid.underwaterVolumePass.warm(grid.camera, c ? grid.waterLevelAt(c.x, c.z) : 0.0);
+      } catch(e){ /* as above */ }
+    }
+  } finally {
+    for(let i = 0; i < culled.length; ++i) culled[i].frustumCulled = true;
+    culled.length = 0;
+    r.autoClear = prevAutoClear;
+    if(r.shadowMap) r.shadowMap.autoUpdate = prevShadowAuto;
+    r.setRenderTarget(prevRT);
+  }
   this._shadersWarmed = true;
+  this._warmedAt = now();
+  this._warmProgramKey = this._seenProgramKey = this._programKey();
+  const st = ARestlessOcean.underwaterWarmStats || (ARestlessOcean.underwaterWarmStats = {warms: 0});
+  st.warms++;
+  st.lastProgramsAdded = (r.info && r.info.programs ? r.info.programs.length : 0) - programsBefore;
+  st.lastMs = Math.round(this._warmedAt - t0);
+  st.lastAt = Math.round(this._warmedAt);
 };
 
 //Render the fully-lit above-water scene from the submerged camera into the

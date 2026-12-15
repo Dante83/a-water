@@ -2726,7 +2726,9 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     //on the dip, defeating the point). If the player somehow dives within this
     //window the old lazy compile still covers correctness; this only moves the
     //hitch off the dip in the common case.
-    if(self.reflectionPass) self.reflectionPass.tickWarm(self._fogChunkInjected);
+    //Plainly above water (not in the waterline band): re-warms run only there.
+    if(self.reflectionPass) self.reflectionPass.tickWarm(self._fogChunkInjected,
+      !isUnderwater && !waterlineBand && !self._waterline.straddle);
     if(self.scene){
       //Phase 8e: the murk is also COMPUTED in the waterline band (WaterlinePass reads it
       //while the frame is still above-water); only the swap of scene.fog, the light volume
