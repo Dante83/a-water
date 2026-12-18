@@ -1231,7 +1231,8 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     return self.worldLighting ? '#define STARRY_WORLD_LIGHTING\n#include <starry_world_lighting_pars>' : '';
   }
   function dynamicWavesGLSL(){
-    return ARestlessOcean.DynamicWaves ? ARestlessOcean.DynamicWaves.consumerGLSL()
+    //Both water stages define waterFieldAt above the splice: the pool waves take their depth cap from it.
+    return ARestlessOcean.DynamicWaves ? '#define DW_DEPTH_CAP\n' + ARestlessOcean.DynamicWaves.consumerGLSL()
       : 'float dwSurfaceLevel = -1.0e9;\nuniform float dynamicWavesEnabled;\nuniform vec2 dynamicWavesCenter;\nuniform float dynamicWavesHalfWidth;\n'
         + 'float dynamicWavesHeightAt(vec2 xz){ return 0.0; }\nvec2 dynamicWavesSlopeAt(vec2 xz){ return vec2(0.0); }\n'
         + 'float dynamicWavesMeshCellAt(vec2 xz, vec2 camXZ){ return 0.0; }\nfloat dynamicWavesVertexHeightAt(vec2 xz, float cell){ return 0.0; }\n'
@@ -1277,6 +1278,18 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     Object.assign(this.oceanMaterial.uniforms, ARestlessOcean.DynamicWaves.createUniforms());
   }
   this.oceanMaterial.uniforms.sizeOfOceanPatch.value = this.patchSize;
+  //The underwater light volume's uniforms, owned from the first frame. water-shader.glsl
+  //declares uwVolAtlas unconditionally, but until the fog chunk is injected (which waits on
+  //A-Starry-Sky's FogRenderer) UnderwaterFogChunk.attachVolume had not run, so the material had
+  //no such uniform. three only assigns texture units to samplers it has uniforms for, so
+  //uwVolAtlas sat on the default unit 0 beside cascadeDisplacementArray (a sampler2DArray) and
+  //EVERY water draw failed: "Two textures of different types use the same sampler location".
+  //Shared by reference here; the per-tile clones below get their own copies (a render-target
+  //texture clones to null, which three binds as an empty 2D texture on a unit of its own), and
+  //attachVolume swaps the shared objects in once the chunk is live.
+  if(this.underwaterVolumePass){
+    Object.assign(this.oceanMaterial.uniforms, this.underwaterVolumePass.uniforms);
+  }
 
   //Ocean-only cascaded shadow map, orchestrated by
   //ARestlessOcean.Passes.OceanShadowPass. Dedicated tight-frustum depth pass

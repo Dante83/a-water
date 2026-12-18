@@ -18,7 +18,7 @@ import tempfile
 #  2. GLSL comments — in the min build only, the quoted '//...' lines inside the
 #     shader string-arrays are dropped to shrink the payload before terser.
 
-VERSION  = 'v0.2.0'
+VERSION  = 'v0.3.0'
 LIB_NAME = 'a-restless-ocean'
 
 #Ordered list of source files (relative to ../js/). Mirrors the proven <script>

@@ -741,6 +741,7 @@ ARestlessOcean.Passes.HeightReadbackPass.prototype._surfaceSetup = function(){
     fieldReady ? ARestlessOcean.FlowHandoff.GLSL : 'float flowHandoffWeightAt(vec2 xz){ return 0.0; }\nfloat flowBankSink(vec4 f){ return 0.0; }',
     breakerReady ? ARestlessOcean.ShoreBreaker.GLSL : '',
     reflectionReady ? ARestlessOcean.ShoreReflection.GLSL : 'float shoreReflectionHeightAt(vec2 xz){ return 0.0; }',
+    rippleReady && fieldReady ? '#define DW_DEPTH_CAP' : '',   //the drawn water's cap on the pool waves
     rippleReady ? DW.GLSL : DW ? DW.STUB_GLSL : 'float dwSurfaceLevel = -1.0e9;\nfloat dynamicWavesVertexHeightAt(vec2 xz, float cell){ return 0.0; }\nfloat dynamicWavesMeshCellAt(vec2 xz, vec2 c){ return 0.0; }',
     //True where the drawn water DISCARDS as dry (water-shader.glsl, the Phase 2 dry
     //discard, swash exception and all). A dry field texel carries the level of its

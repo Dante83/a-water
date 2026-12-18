@@ -333,8 +333,16 @@ ARestlessOcean.DynamicWaves.VERTEX_CELL_ZERO = 2.0;   //m
 //initial -1e9, there is no gate.
 //They join the field's slope (fragment) and vertex height (geometry, filtered: gone where the
 //mesh is coarser than a quarter wavelength), so the probes and anything floating ride them too.
+//DEPTH: a wave is never higher over the still level than DEPTH_CAP of the water it crosses
+//(eased, so the crest rounds off instead of being clipped). These are up to foot-high waves, and
+//a pool spills over a sill 10-20 cm deep: every trough laid the sill bare, so the fall's pool and
+//the creek it feeds came apart and joined again every few seconds (checkerboard-islands,
+//2026-12-17). Real waves break at a height of ~0.78 of the depth, so ~0.39 either side of still.
+//Read from the water field where the consumer has one (DW_DEPTH_CAP, defined at the splice;
+//waterFieldAt must come before it).
 //FUDGE: every FALL_RINGS value is a look choice; only the speed is physics.
 ARestlessOcean.DynamicWaves.FALL_RINGS_MAX = 16;
+ARestlessOcean.DynamicWaves.FALL_RINGS_DEPTH_CAP = 0.35;   //x the depth, either side of the still level
 ARestlessOcean.DynamicWaves.FALL_RINGS = {
   wavelength: 4.0,     //m
   decay: 6.0,          //m: e-fold of the height with distance from the line
@@ -394,6 +402,14 @@ ARestlessOcean.DynamicWaves.FALL_RINGS_GLSL = (function(){
     'float fallRingGate(vec4 ex){',
     '  return dwSurfaceLevel < -1.0e8 ? 1.0 : 1.0 - smoothstep(0.6, 1.5, abs(dwSurfaceLevel - ex.x));',
     '}',
+    '#ifdef DW_DEPTH_CAP',
+    'float fallRingsDepthCap(vec2 xz, float h){',
+    '  float lim = ' + ARestlessOcean.DynamicWaves.FALL_RINGS_DEPTH_CAP.toFixed(3) + ' * waterFieldAt(xz).g;',
+    '  return lim > 1.0e-4 ? h * lim / sqrt(lim * lim + h * h) : 0.0;',
+    '}',
+    '#else',
+    'float fallRingsDepthCap(vec2 xz, float h){ return h; }',
+    '#endif',
     'float fallRingsHeightAt(vec2 xz){',
     '  if(fallRingCount < 0.5) return 0.0;',
     '  float decay = max(fallRingWave.z, 0.1);',
@@ -436,7 +452,7 @@ ARestlessOcean.DynamicWaves.FALL_RINGS_GLSL = (function(){
     '    sum += wt * p.x * side * env * sets * sin(k * dd - w * tw + ph);',
     '    wsum += wt;',
     '  }',
-    '  return wsum > 0.0 ? sum / wsum : 0.0;',
+    '  return wsum > 0.0 ? fallRingsDepthCap(xz, sum / wsum) : 0.0;',
     '}',
     'vec2 fallRingsSlopeAt(vec2 xz){',
     '  if(fallRingCount < 0.5) return vec2(0.0);',

@@ -91,8 +91,8 @@ ARestlessOcean.Passes.WaterFieldPass = function(oceanGrid){
   //Shore pass (2026-09-30), river MOUTHS (see _mouthField). A creek stands on its own
   //Manning level right to the coast (wtr-6 met the sea with a 0.37 m step) and the hand-off
   //blended only the weight, so the two surfaces never met. mouthRampM: over this many metres
-  //of water upstream of still sea-level water, a flowing texel's level eases down to the sea's
-  //(never under its bed + MOUTH_MIN_DEPTH). mouthBandM: the hand-off band's reach at a mouth
+  //of water upstream of still sea-level water, a river gives up the step it meets the sea with
+  //(mouthLevel; never under its bed + MOUTH_MIN_DEPTH). mouthBandM: the hand-off band's reach at a mouth
   //(it is FlowHandoff.BAND_M elsewhere), so the sea's waves calm before they meet the river.
   //0 turns either off. Both apply at the next refill (invalidate()).
   this.mouthRampM = 25.0;
@@ -495,7 +495,8 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
   });
 
   //Shore pass: THE MOUTH FIELD. r = metres through wet texels to the nearest still
-  //sea-level texel (0 on it), g = that texel's level, a = 1 wet / 0 dry. Seeded here, then
+  //sea-level texel (0 on it), g = that texel's level, b = the river's own level where it meets
+  //that sea, a = 1 wet / 0 dry. Seeded here, then
   //relaxed one texel per draw over the 8-neighbourhood (a chamfer distance, so it bends
   //round banks and never crosses land), as many draws as mouthRampM needs.
   this._mouthSeedMaterial = new THREE.ShaderMaterial({
@@ -521,13 +522,13 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
   });
   this._mouthRelaxMaterial = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: {uSrc: {value: null}, uTexel: {value: 1.0}},
+    uniforms: {uSrc: {value: null}, uFieldA: {value: null}, uTexel: {value: 1.0}},
     vertexShader: vertexShader,
     fragmentShader: [
       'precision highp float;',
       resDefine,
       'layout(location = 0) out vec4 oMouth;',
-      'uniform sampler2D uSrc;',
+      'uniform sampler2D uSrc, uFieldA;',
       'uniform float uTexel;',
       'void main(){',
       '  ivec2 p = ivec2(gl_FragCoord.xy);',
@@ -541,7 +542,8 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
       '      vec4 n = texelFetch(uSrc, q, 0);',
       '      if(n.a < 0.5) continue;',
       '      float cand = n.r + uTexel * ((dx != 0 && dy != 0) ? 1.41421356 : 1.0);',
-      '      if(cand < best.r){ best.r = cand; best.g = n.g; }',
+      //b: the level the river arrives with, its own where it touches the sea, then carried upstream.
+      '      if(cand < best.r){ best.r = cand; best.g = n.g; best.b = n.r <= 0.0 ? texelFetch(uFieldA, p, 0).r : n.b; }',
       '    }',
       '  }',
       '  oMouth = best;',
@@ -595,18 +597,22 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
       //The banded weight at a texel (see _bandSeedMaterial): the raw weight, or the blend outside it
       //(the ordinary band, or the wider one at a sea mouth).
       'float bandWeight(ivec2 q){ vec4 bw = texelFetch(uBand, q, 0); return max(bw.g, max(smoothstep(0.0, 0.5, bw.r), smoothstep(0.0, 1.0, bw.b))); }',
-      //Shore pass: (level, depth) with the mouth ramp. Water within uMouthRampM (through water)
-      //of still sea-level water eases down to that level, never under its bed + uMouthMinDepth,
-      //never raised. Sea texels are their own nearest (distance 0), so they are unchanged.
+      //Shore pass: (level, depth) with the mouth ramp. A river arriving a STEP above still sea-level
+      //water (m.b - m.g) gives that step up over the last uMouthRampM of water, never under its bed +
+      //uMouthMinDepth. Only the step: this used to ease the whole height over the sea, so on an
+      //island 40 m across, where every creek is within the ramp, each one was pressed onto its bed
+      //from its spring down, 25-30 cm of water drawn as 10 (the thin-water fade) and a plunge pool a
+      //metre low (checkerboard-islands, 2026-12-17). Sea texels are at distance 0 with no step.
       'vec2 mouthLevel(ivec2 q, vec4 aq){',
       '  if(uMouthRampM <= 0.0 || !(aq.g > 0.0)) return aq.rg;',
       '  vec4 m = texelFetch(uMouth, q, 0);',
-      '  if(m.r >= uMouthRampM || aq.r <= m.g) return aq.rg;',
+      '  if(m.r <= 0.0 || m.r >= uMouthRampM || aq.r <= m.g) return aq.rg;',
       '  float bed = aq.r - aq.g;',
       //Keep the creek's own depth up to uMouthMinDepth: the flowing surface does not draw water
       //under 3 cm, and ramping a creek over a beach berm down to 3 cm made its last metres
       //invisible (wet enough to splash in, nothing drawn: Dante, 2026-09-30).
-      '  float lv = min(aq.r, max(mix(m.g, aq.r, smoothstep(0.0, uMouthRampM, m.r)), bed + min(aq.g, uMouthMinDepth)));',
+      '  float want = max(m.g, aq.r - max(m.b - m.g, 0.0) * (1.0 - smoothstep(0.0, uMouthRampM, m.r)));',
+      '  float lv = min(aq.r, max(want, bed + min(aq.g, uMouthMinDepth)));',
       '  return vec2(lv, lv - bed);',
       '}',
       'void main(){',
@@ -769,6 +775,7 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._mouthField = function(c){
   const steps = Math.min(32, Math.ceil(this.mouthRampM / c.texel) + 1);
   const ru = this._mouthRelaxMaterial.uniforms;
   ru.uTexel.value = c.texel;
+  ru.uFieldA.value = this._scratch.textures[0];
   let read = 0;
   for(let i = 0; i < steps; ++i){
     ru.uSrc.value = this._mouthTargets[read].texture;
