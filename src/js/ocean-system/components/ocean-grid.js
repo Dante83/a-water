@@ -994,10 +994,27 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     out.shoreSDF = 1.0e6;
     out.dryMask = 0.0;
     if(self._terrainProvider === 'a-faraway-land' && self._landTerrainApi){
+      const WFP = ARestlessOcean.Passes.WaterFieldPass;
+      //Past the land's bounds: the shelf (WaterFieldPass, THE LAND'S EDGE), never the scene capture.
+      const mj = self._landDirector && self._landDirector.mapJson, size = mj && mj.bounds && mj.bounds.size;
+      if(WFP && size && size[0] > 0 && size[1] > 0 && (x < 0.0 || z < 0.0 || x > size[0] || z > size[1])){
+        const shelfM = self.waterFieldPass ? self.waterFieldPass.landShelfM : 0.0;
+        const dist = Math.hypot(x - Math.min(size[0], Math.max(0.0, x)), z - Math.min(size[1], Math.max(0.0, z)));
+        if(dist < shelfM){
+          const ex = Math.min(size[0] - 1.0, Math.max(1.0, x)), ez = Math.min(size[1] - 1.0, Math.max(1.0, z));
+          const e = self._landTerrainApi.getWaterAt(ex, ez);
+          //Still loading: open ocean, until it answers.
+          if(e || self.waterKnownDryAt(ex, ez)){
+            const edge = e ? WFP.uncapDepth(e.depth, self._waterFieldDepthCap()) - (e.level - self.heightOffset) : 0.0;
+            out.depth = WFP.shelfDepth(edge, dist, shelfM);
+          }
+        }
+        return out;
+      }
       const w = self._landTerrainApi.getWaterAt(x, z);
       if(w){
         out.level = w.level;
-        out.depth = w.depth;
+        out.depth = WFP ? WFP.uncapDepth(w.depth, self._waterFieldDepthCap()) : w.depth;
         out.flowWeight = ARestlessOcean.FlowHandoff.weightFromVelocity(w.vx || 0.0, w.vz || 0.0, self.waterFieldPass, w.energy || 0.0);
         //shoreSDF only matters to WaveMask for INLAND water; skip the search
         //over the ocean, where the GPU's value is ignored too.

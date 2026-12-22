@@ -456,16 +456,14 @@ ARestlessOcean.WaveMask = {};
 
 ARestlessOcean.WaveMask.NUM_CASCADES = 6;
 //Depth used for "treat as deep": a guessed zero (standalone foam ortho under a
-//pier or boat deck) and texels at the terrain provider's depth cap.
+//pier or boat deck). A terrain provider's depth cap is undone in the field itself
+//(WaterFieldPass, THE LAND'S EDGE).
 ARestlessOcean.WaveMask.DEEP = 1.0e6;
 //Inland = |level − sea level| ramps over this band (metres).
 ARestlessOcean.WaveMask.INLAND_START = 0.5;
 ARestlessOcean.WaveMask.INLAND_FULL = 2.0;
 //Shortest fetch the proxy will report (metres).
 ARestlessOcean.WaveMask.MIN_FETCH = 4.0;
-//A decoded depth at or above this fraction of the provider's maxDepth is the
-//encoding's saturation, not a shallow sea.
-ARestlessOcean.WaveMask.DEPTH_CAP_FRACTION = 0.98;
 
 ARestlessOcean.WaveMask.createUniforms = function(){
   const bandK = [];
@@ -476,7 +474,6 @@ ARestlessOcean.WaveMask.createUniforms = function(){
     waveMaskWindSpeed: {value: 0.0},        //|U|, m/s
     waveMaskOceanFetch:{value: 100000.0},   //the band library's JONSWAP fetch, m
     waveMaskSeaLevel:  {value: 0.0},
-    waveMaskDepthCap:  {value: 1.0e9},      //provider maxDepth; effectively none standalone
     waveMaskBandK:     {value: bandK}       //per cascade (kLo, kHi), rad/m
   };
 };
@@ -488,7 +485,6 @@ ARestlessOcean.WaveMask.copyUniforms = function(dst, src){
   dst.waveMaskWindSpeed.value = src.waveMaskWindSpeed.value;
   dst.waveMaskOceanFetch.value = src.waveMaskOceanFetch.value;
   dst.waveMaskSeaLevel.value = src.waveMaskSeaLevel.value;
-  dst.waveMaskDepthCap.value = src.waveMaskDepthCap.value;
   for(let c = 0; c < ARestlessOcean.WaveMask.NUM_CASCADES; ++c){
     dst.waveMaskBandK.value[c].copy(src.waveMaskBandK.value[c]);
   }
@@ -501,7 +497,6 @@ ARestlessOcean.WaveMask.writeUniforms = function(u, p){
   u.waveMaskWindSpeed.value = p.windSpeed;
   u.waveMaskOceanFetch.value = p.oceanFetch;
   u.waveMaskSeaLevel.value = p.seaLevel;
-  u.waveMaskDepthCap.value = p.depthCap;
   for(let c = 0; c < ARestlessOcean.WaveMask.NUM_CASCADES; ++c){
     u.waveMaskBandK.value[c].set(p.bandKLo[c], p.bandKHi[c]);
   }
@@ -545,7 +540,7 @@ ARestlessOcean.WaveMask.compute = function(out, level, depth, shoreSDF, dryMask,
     return out;
   }
   let h = depth;
-  if(h >= p.depthCap * WM.DEPTH_CAP_FRACTION || (h <= 0.0 && dryMask < 0.5)) h = WM.DEEP;
+  if(h <= 0.0 && dryMask < 0.5) h = WM.DEEP;
   const t = Math.min(1.0, Math.max(0.0,
     (Math.abs(level - p.seaLevel) - WM.INLAND_START) / (WM.INLAND_FULL - WM.INLAND_START)));
   const inland = Math.max(t * t * (3.0 - 2.0 * t), 1.0 - Math.min(1.0, Math.max(0.0, exposed === undefined ? 1.0 : exposed)));
@@ -558,7 +553,7 @@ ARestlessOcean.WaveMask.compute = function(out, level, depth, shoreSDF, dryMask,
   const wet = 1.0 - Math.min(1.0, Math.max(0.0, dryMask));
   const one = function(c, kp){
     const k = Math.min(p.bandKHi[c], Math.max(p.bandKLo[c], kp));
-    return Math.exp(-0.625 * (kp * kp - kpO * kpO) / (k * k)) * WM.depthAmplitude(k * h);
+    return Math.exp(-0.625 * Math.max(kp - kpO, 0.0) * (kp + kpO) / (k * k)) * WM.depthAmplitude(k * h);
   };
   for(let c = 0; c < n; ++c){
     const open = one(c, kpO);
@@ -591,7 +586,6 @@ ARestlessOcean.WaveMask.GLSL = [
   'uniform float waveMaskWindSpeed;',
   'uniform float waveMaskOceanFetch;',
   'uniform float waveMaskSeaLevel;',
-  'uniform float waveMaskDepthCap;',
   'uniform vec2 waveMaskBandK[6];',
   'float waveMaskPeakKFor(float U, float F){',
   '  const float g = 9.80665;',
@@ -605,7 +599,11 @@ ARestlessOcean.WaveMask.GLSL = [
   '}',
   'float waveMaskOne(vec2 bandK, float kpL, float kpO, float h, float wet){',
   '  float k = clamp(kpL, bandK.x, bandK.y);',
-  '  float fetchAmp = exp(-0.625 * (kpL * kpL - kpO * kpO) / (k * k));',
+  '  //FACTORED, never kpL*kpL - kpO*kpO: a GPU fuses that into an fma, which leaves the rounding',
+  '  //error of kpO*kpO when the two are equal. At zero wind kpO is ~4e4, so the error is ~1e2, over a',
+  '  //long cascade\'s k*k of ~1e-6: exp(+huge) = inf, times a zero wave = NaN, and the whole sea',
+  '  //vanished without an error (code-panda, 2026-12-22).',
+  '  float fetchAmp = exp(-0.625 * max(kpL - kpO, 0.0) * (kpL + kpO) / (k * k));',
   '  return wet * fetchAmp * waveMaskDepthAmplitude(k * h);',
   '}',
   '//field = (level, depth, shoreSDF, dryMask). Writes cascades 0-2 to a, 3-5 to b.',
@@ -613,7 +611,7 @@ ARestlessOcean.WaveMask.GLSL = [
   'void waveMaskCascadesExposed(vec4 field, float exposed, out vec3 a, out vec3 b){',
   '  if(waveMaskEnabled < 0.5){ a = vec3(1.0); b = vec3(1.0); return; }',
   '  float h = field.g;',
-  '  if(h >= waveMaskDepthCap * ' + ARestlessOcean.WaveMask.DEPTH_CAP_FRACTION.toFixed(4) + ' || (h <= 0.0 && field.a < 0.5)) h = ' + ARestlessOcean.WaveMask.DEEP.toFixed(1) + ';',
+  '  if(h <= 0.0 && field.a < 0.5) h = ' + ARestlessOcean.WaveMask.DEEP.toFixed(1) + ';',
   '  float inland = max(smoothstep(' + ARestlessOcean.WaveMask.INLAND_START.toFixed(4) + ', ' + ARestlessOcean.WaveMask.INLAND_FULL.toFixed(4) + ', abs(field.r - waveMaskSeaLevel)), 1.0 - clamp(exposed, 0.0, 1.0));',
   '  float kpO = waveMaskPeakK;',
   '  float kpF = kpO;',

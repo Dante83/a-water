@@ -97,6 +97,9 @@ ARestlessOcean.Passes.WaterFieldPass = function(oceanGrid){
   //0 turns either off. Both apply at the next refill (invalidate()).
   this.mouthRampM = 25.0;
   this.mouthBandM = 16.0;
+  //Width of the shelf past a terrain provider's bounds, m (see THE LAND'S EDGE). 0 turns it off;
+  //applies at the next refill (invalidate()).
+  this.landShelfM = ARestlessOcean.Passes.WaterFieldPass.LAND_SHELF_M;
   this._seaLevel = 0.0;
   this._mouthRead = 0;
   //Phase 4 still/flowing speed band, m/s (ARestlessOcean.FlowHandoff).
@@ -122,6 +125,43 @@ ARestlessOcean.Passes.WaterFieldPass.LIP_STEP_M = 1.5;
 //ortho's footprint). Open ocean: deep enough that every depth-driven term
 //saturates, without being infinite.
 ARestlessOcean.Passes.WaterFieldPass.OPEN_OCEAN_DEPTH = 1000.0;
+
+//── THE LAND'S EDGE (2026-12-22) ────────────────────────────────────────────
+//A terrain provider's seabed stops dead at its bounds, and past them the answer is the open
+//ocean's. The wave weights read that depth, so in a high sea a 10 m bed held the waves down up to
+//the bounds and one texel on they stood at full height: a sheer wall of water round the world
+//(code-panda's checkerboard-islands, whitecap gale). So past the bounds the bed goes on as a
+//SHELF: it starts at the depth of the nearest edge and falls away over landShelfM metres.
+//√depth is what is eased, because a long wave's weight goes as √(k·h) (WaveMask.depthAmplitude),
+//so the waves grow evenly across the shelf. SHELF_FOOT_M is deep (k·h ≥ 4) to the longest cascade's
+//own band (326 m), so nothing steps where the shelf ends and OPEN_OCEAN_DEPTH takes over.
+//
+//The same jump stood at the provider's DEPTH CAP: a saturated depth means "at least this", which
+//reads as deep. uncapDepth eases into that over the band the breakers already fade out in, so
+//every depth in the finished field is a real one and WaveMask needs no cap test of its own.
+//
+//The JS helpers are the CPU mirror (OceanGrid.waterFieldSampleAt); the GLSL is in the compose pass.
+ARestlessOcean.Passes.WaterFieldPass.LAND_SHELF_M = 200.0;
+ARestlessOcean.Passes.WaterFieldPass.SHELF_FOOT_M = 350.0;
+//Never 0: a depth of 0 with no known dry reads as a guess, i.e. as deep (WaveMask).
+ARestlessOcean.Passes.WaterFieldPass.SHELF_MIN_DEPTH = 0.05;
+ARestlessOcean.Passes.WaterFieldPass.CAP_EASE_LO = 0.7;    //fractions of the provider's maxDepth
+ARestlessOcean.Passes.WaterFieldPass.CAP_EASE_HI = 0.98;
+
+ARestlessOcean.Passes.WaterFieldPass.uncapDepth = function(h, cap){
+  const WFP = ARestlessOcean.Passes.WaterFieldPass;
+  const t = Math.min(1.0, Math.max(0.0, (h / cap - WFP.CAP_EASE_LO) / (WFP.CAP_EASE_HI - WFP.CAP_EASE_LO)));
+  return Math.min(WFP.OPEN_OCEAN_DEPTH, h / Math.max(1.0 - t * t * (3.0 - 2.0 * t), 1e-6));
+};
+//Depth `dist` metres outside the bounds, where the nearest edge is edgeDepth deep.
+ARestlessOcean.Passes.WaterFieldPass.shelfDepth = function(edgeDepth, dist, shelfM){
+  const WFP = ARestlessOcean.Passes.WaterFieldPass;
+  if(!(dist < shelfM)) return WFP.OPEN_OCEAN_DEPTH;
+  const t = Math.max(0.0, dist / shelfM);
+  const r0 = Math.sqrt(Math.max(edgeDepth, WFP.SHELF_MIN_DEPTH));
+  const r = r0 + (Math.max(r0, Math.sqrt(WFP.SHELF_FOOT_M)) - r0) * t * t * (3.0 - 2.0 * t);
+  return r * r;
+};
 
 //GLSL ES 1.00 field lookup for small internal passes (the CPU height bake):
 //`vec4 waterFieldAt(vec2 worldXZ)` over the three RT0 cascades, finest ->
@@ -566,7 +606,18 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
       uFlowHi: {value: ARestlessOcean.FlowHandoff ? ARestlessOcean.FlowHandoff.FLOW_HI : 0.25},
       uMouth: {value: null},
       uMouthRampM: {value: 0.0},
-      uMouthMinDepth: {value: ARestlessOcean.Passes.WaterFieldPass.MOUTH_MIN_DEPTH}
+      uMouthMinDepth: {value: ARestlessOcean.Passes.WaterFieldPass.MOUTH_MIN_DEPTH},
+      //THE LAND'S EDGE: this cascade, the world (as the base fill's uLandWorld), and the next
+      //coarser finished cascade, for an edge point outside this one's footprint.
+      uCenter: {value: new THREE.Vector2()},
+      uHalfWidth: {value: 1.0},
+      uLandWorld: {value: new THREE.Vector3(0, 0, 0)},
+      uSeaLevel: {value: 0.0},
+      uShelfM: {value: 0.0},
+      uDepthCap: {value: 1.0e9},
+      uCoarse: {value: null},
+      uCoarseCenter: {value: new THREE.Vector2()},
+      uCoarseHalfWidth: {value: 0.0}
     },
     vertexShader: vertexShader,
     //DRY TEXELS TAKE THE LEVEL OF THEIR NEAREST WATER. The base fill and the
@@ -594,6 +645,43 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
       'layout(location = 1) out vec4 gMotion;',
       'uniform sampler2D uFieldA, uFieldB, uSeedTex, uBand, uMouth;',
       'uniform float uTexel, uNoShore, uFlowLo, uFlowHi, uMouthRampM, uMouthMinDepth;',
+      'uniform sampler2D uCoarse;',
+      'uniform vec3 uLandWorld;',
+      'uniform vec2 uCenter, uCoarseCenter;',
+      'uniform float uHalfWidth, uCoarseHalfWidth, uSeaLevel, uShelfM, uDepthCap;',
+      //THE LAND'S EDGE: mirrors of uncapDepth and shelfDepth above.
+      'const float OPEN_DEPTH = ' + ARestlessOcean.Passes.WaterFieldPass.OPEN_OCEAN_DEPTH.toFixed(1) + ';',
+      'float uncapDepth(float h){',
+      '  float keep = 1.0 - smoothstep(' + ARestlessOcean.Passes.WaterFieldPass.CAP_EASE_LO.toFixed(4) + ', ' + ARestlessOcean.Passes.WaterFieldPass.CAP_EASE_HI.toFixed(4) + ', h / uDepthCap);',
+      '  return min(OPEN_DEPTH, h / max(keep, 0.000001));',
+      '}',
+      //(level, depth) of the texel nearest xz; depth -1 outside that cascade.
+      'vec2 edgeTap(sampler2D tex, vec2 centre, float hw, vec2 xz){',
+      '  vec2 uv = (xz - centre) / (2.0 * hw) + 0.5;',
+      '  if(any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0)))) return vec2(0.0, -1.0);',
+      '  return texelFetch(tex, ivec2(uv * float(RES)), 0).rg;',
+      '}',
+      'vec2 insideWorld(vec2 xz, float inset){',
+      '  vec2 i = min(vec2(inset), 0.5 * uLandWorld.xy);',
+      '  return clamp(xz, i, uLandWorld.xy - i);',
+      '}',
+      //Depth of a texel past the bounds; h unchanged inside them.
+      'float landEdgeDepth(ivec2 p, float h){',
+      '  if(uLandWorld.z < 0.5) return h;',
+      '  vec2 xz = uCenter + ((vec2(p) + 0.5) / float(RES) - 0.5) * (2.0 * uHalfWidth);',
+      '  float dist = distance(xz, clamp(xz, vec2(0.0), uLandWorld.xy));',
+      '  if(dist <= 0.0) return uncapDepth(h);',
+      '  if(dist >= uShelfM) return h;',
+      //One texel in, so the tap is a texel the provider answered.
+      '  vec2 e = edgeTap(uFieldA, uCenter, uHalfWidth, insideWorld(xz, uTexel));',
+      '  if(e.y >= 0.0) e.y = uncapDepth(e.y);',
+      '  else if(uCoarseHalfWidth > 0.0) e = edgeTap(uCoarse, uCoarseCenter, uCoarseHalfWidth, insideWorld(xz, 2.0 * uCoarseHalfWidth / float(RES)));',
+      '  if(e.y < 0.0) return h;',
+      //Depth under the SEA of that bed (a lake or creek at the edge stands above it).
+      '  float r0 = sqrt(max(e.y > 0.0 ? e.y - (e.x - uSeaLevel) : 0.0, ' + ARestlessOcean.Passes.WaterFieldPass.SHELF_MIN_DEPTH.toFixed(4) + '));',
+      '  float r = mix(r0, max(r0, ' + Math.sqrt(ARestlessOcean.Passes.WaterFieldPass.SHELF_FOOT_M).toFixed(6) + '), smoothstep(0.0, uShelfM, dist));',
+      '  return r * r;',
+      '}',
       //The banded weight at a texel (see _bandSeedMaterial): the raw weight, or the blend outside it
       //(the ordinary band, or the wider one at a sea mouth).
       'float bandWeight(ivec2 q){ vec4 bw = texelFetch(uBand, q, 0); return max(bw.g, max(smoothstep(0.0, 0.5, bw.r), smoothstep(0.0, 1.0, bw.b))); }',
@@ -664,7 +752,7 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
       '    if(hi - lo > LIP_STEP_M){ level = lo; nearW = loW; }',
       '  }',
       '  float packed = a.g > 0.0 ? -bandWeight(p) : (a.a > 0.5 ? 1.0 + nearW : a.a);',
-      '  gSurface = vec4(level, a.g > 0.0 ? lvDepth.y : a.g, side * dist, packed);',
+      '  gSurface = vec4(level, a.g > 0.0 ? landEdgeDepth(p, lvDepth.y) : a.g, side * dist, packed);',
       '  gMotion = b;',
       '}'
     ].join('\n'),
@@ -745,6 +833,19 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._composeShoreField = function(c){
   cu.uSeedTex.value = this._jfaTargets[read].texture;
   cu.uTexel.value = c.texel;
   cu.uNoShore.value = 2.0 * c.halfWidth;
+  //THE LAND'S EDGE. The coarser cascade is already filled this tick (see tick's order).
+  cu.uCenter.value.set(c.centerX, c.centerZ);
+  cu.uHalfWidth.value = c.halfWidth;
+  cu.uLandWorld.value.copy(this._fillMaterial.uniforms.uLandWorld.value);
+  cu.uSeaLevel.value = this._seaLevel;
+  cu.uShelfM.value = this.landShelfM;
+  const og = this.oceanGrid;
+  cu.uDepthCap.value = og && og._waterFieldDepthCap ? og._waterFieldDepthCap() : 1.0e9;
+  const coarse = this.cascades[this.cascades.indexOf(c) + 1];
+  const coarseReady = !!(coarse && coarse.centerX !== undefined);
+  cu.uCoarse.value = coarseReady ? coarse.target.textures[0] : null;
+  cu.uCoarseHalfWidth.value = coarseReady ? coarse.halfWidth : 0.0;
+  if(coarseReady) cu.uCoarseCenter.value.set(coarse.centerX, coarse.centerZ);
   this._drawQuad(this._composeMaterial, c.target);
 };
 
@@ -835,7 +936,8 @@ ARestlessOcean.Passes.WaterFieldPass.prototype.tick = function(ctx){
     this.invalidate();
   }
 
-  for(let i = 0; i < this.cascades.length; ++i){
+  //Coarse to fine: a cascade's shelf may read its edge depth from the next coarser one.
+  for(let i = this.cascades.length - 1; i >= 0; --i){
     const c = this.cascades[i];
     //Snap the centre to this cascade's own texel grid so the sampled field does
     //not shimmer as the camera pans — same discipline as the foam ortho.
