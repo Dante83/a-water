@@ -45,6 +45,8 @@ into your project. The assets folder holds the foam textures and caustic map —
 be reachable at `./image-dir/a-water-assets/` relative to your HTML file, or you can
 point somewhere else with `<ocean-assets-dir>` (see [Assets](#assets)).
 
+Building from source: the version lives in `src/python/version.txt` (just `0.3.0`). Edit it and run `python3 src/python/make-combined.py`. That writes the versioned `.js`/`.min.js`, overwrites the stable `.master.js`/`.master.min.js` copies, and removes the previous version's files from `dist/`.
+
 **Standalone (no sky):**
 
 ```html

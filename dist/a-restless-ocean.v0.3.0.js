@@ -19332,8 +19332,8 @@ ARestlessOcean.Passes.WaterFieldPass = function(oceanGrid){
   //Shore pass (2026-09-30), river MOUTHS (see _mouthField). A creek stands on its own
   //Manning level right to the coast (wtr-6 met the sea with a 0.37 m step) and the hand-off
   //blended only the weight, so the two surfaces never met. mouthRampM: over this many metres
-  //of water upstream of still sea-level water, a flowing texel's level eases down to the sea's
-  //(never under its bed + MOUTH_MIN_DEPTH). mouthBandM: the hand-off band's reach at a mouth
+  //of water upstream of still sea-level water, a river gives up the step it meets the sea with
+  //(mouthLevel; never under its bed + MOUTH_MIN_DEPTH). mouthBandM: the hand-off band's reach at a mouth
   //(it is FlowHandoff.BAND_M elsewhere), so the sea's waves calm before they meet the river.
   //0 turns either off. Both apply at the next refill (invalidate()).
   this.mouthRampM = 25.0;
@@ -19736,7 +19736,8 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
   });
 
   //Shore pass: THE MOUTH FIELD. r = metres through wet texels to the nearest still
-  //sea-level texel (0 on it), g = that texel's level, a = 1 wet / 0 dry. Seeded here, then
+  //sea-level texel (0 on it), g = that texel's level, b = the river's own level where it meets
+  //that sea, a = 1 wet / 0 dry. Seeded here, then
   //relaxed one texel per draw over the 8-neighbourhood (a chamfer distance, so it bends
   //round banks and never crosses land), as many draws as mouthRampM needs.
   this._mouthSeedMaterial = new THREE.ShaderMaterial({
@@ -19762,13 +19763,13 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
   });
   this._mouthRelaxMaterial = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: {uSrc: {value: null}, uTexel: {value: 1.0}},
+    uniforms: {uSrc: {value: null}, uFieldA: {value: null}, uTexel: {value: 1.0}},
     vertexShader: vertexShader,
     fragmentShader: [
       'precision highp float;',
       resDefine,
       'layout(location = 0) out vec4 oMouth;',
-      'uniform sampler2D uSrc;',
+      'uniform sampler2D uSrc, uFieldA;',
       'uniform float uTexel;',
       'void main(){',
       '  ivec2 p = ivec2(gl_FragCoord.xy);',
@@ -19782,7 +19783,8 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
       '      vec4 n = texelFetch(uSrc, q, 0);',
       '      if(n.a < 0.5) continue;',
       '      float cand = n.r + uTexel * ((dx != 0 && dy != 0) ? 1.41421356 : 1.0);',
-      '      if(cand < best.r){ best.r = cand; best.g = n.g; }',
+      //b: the level the river arrives with, its own where it touches the sea, then carried upstream.
+      '      if(cand < best.r){ best.r = cand; best.g = n.g; best.b = n.r <= 0.0 ? texelFetch(uFieldA, p, 0).r : n.b; }',
       '    }',
       '  }',
       '  oMouth = best;',
@@ -19836,18 +19838,22 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._initShoreField = function(){
       //The banded weight at a texel (see _bandSeedMaterial): the raw weight, or the blend outside it
       //(the ordinary band, or the wider one at a sea mouth).
       'float bandWeight(ivec2 q){ vec4 bw = texelFetch(uBand, q, 0); return max(bw.g, max(smoothstep(0.0, 0.5, bw.r), smoothstep(0.0, 1.0, bw.b))); }',
-      //Shore pass: (level, depth) with the mouth ramp. Water within uMouthRampM (through water)
-      //of still sea-level water eases down to that level, never under its bed + uMouthMinDepth,
-      //never raised. Sea texels are their own nearest (distance 0), so they are unchanged.
+      //Shore pass: (level, depth) with the mouth ramp. A river arriving a STEP above still sea-level
+      //water (m.b - m.g) gives that step up over the last uMouthRampM of water, never under its bed +
+      //uMouthMinDepth. Only the step: this used to ease the whole height over the sea, so on an
+      //island 40 m across, where every creek is within the ramp, each one was pressed onto its bed
+      //from its spring down, 25-30 cm of water drawn as 10 (the thin-water fade) and a plunge pool a
+      //metre low (checkerboard-islands, 2026-12-17). Sea texels are at distance 0 with no step.
       'vec2 mouthLevel(ivec2 q, vec4 aq){',
       '  if(uMouthRampM <= 0.0 || !(aq.g > 0.0)) return aq.rg;',
       '  vec4 m = texelFetch(uMouth, q, 0);',
-      '  if(m.r >= uMouthRampM || aq.r <= m.g) return aq.rg;',
+      '  if(m.r <= 0.0 || m.r >= uMouthRampM || aq.r <= m.g) return aq.rg;',
       '  float bed = aq.r - aq.g;',
       //Keep the creek's own depth up to uMouthMinDepth: the flowing surface does not draw water
       //under 3 cm, and ramping a creek over a beach berm down to 3 cm made its last metres
       //invisible (wet enough to splash in, nothing drawn: Dante, 2026-09-30).
-      '  float lv = min(aq.r, max(mix(m.g, aq.r, smoothstep(0.0, uMouthRampM, m.r)), bed + min(aq.g, uMouthMinDepth)));',
+      '  float want = max(m.g, aq.r - max(m.b - m.g, 0.0) * (1.0 - smoothstep(0.0, uMouthRampM, m.r)));',
+      '  float lv = min(aq.r, max(want, bed + min(aq.g, uMouthMinDepth)));',
       '  return vec2(lv, lv - bed);',
       '}',
       'void main(){',
@@ -20010,6 +20016,7 @@ ARestlessOcean.Passes.WaterFieldPass.prototype._mouthField = function(c){
   const steps = Math.min(32, Math.ceil(this.mouthRampM / c.texel) + 1);
   const ru = this._mouthRelaxMaterial.uniforms;
   ru.uTexel.value = c.texel;
+  ru.uFieldA.value = this._scratch.textures[0];
   let read = 0;
   for(let i = 0; i < steps; ++i){
     ru.uSrc.value = this._mouthTargets[read].texture;
@@ -21777,6 +21784,7 @@ ARestlessOcean.Passes.HeightReadbackPass.prototype._surfaceSetup = function(){
     fieldReady ? ARestlessOcean.FlowHandoff.GLSL : 'float flowHandoffWeightAt(vec2 xz){ return 0.0; }\nfloat flowBankSink(vec4 f){ return 0.0; }',
     breakerReady ? ARestlessOcean.ShoreBreaker.GLSL : '',
     reflectionReady ? ARestlessOcean.ShoreReflection.GLSL : 'float shoreReflectionHeightAt(vec2 xz){ return 0.0; }',
+    rippleReady && fieldReady ? '#define DW_DEPTH_CAP' : '',   //the drawn water's cap on the pool waves
     rippleReady ? DW.GLSL : DW ? DW.STUB_GLSL : 'float dwSurfaceLevel = -1.0e9;\nfloat dynamicWavesVertexHeightAt(vec2 xz, float cell){ return 0.0; }\nfloat dynamicWavesMeshCellAt(vec2 xz, vec2 c){ return 0.0; }',
     //True where the drawn water DISCARDS as dry (water-shader.glsl, the Phase 2 dry
     //discard, swash exception and all). A dry field texel carries the level of its
@@ -23813,8 +23821,16 @@ ARestlessOcean.DynamicWaves.VERTEX_CELL_ZERO = 2.0;   //m
 //initial -1e9, there is no gate.
 //They join the field's slope (fragment) and vertex height (geometry, filtered: gone where the
 //mesh is coarser than a quarter wavelength), so the probes and anything floating ride them too.
+//DEPTH: a wave is never higher over the still level than DEPTH_CAP of the water it crosses
+//(eased, so the crest rounds off instead of being clipped). These are up to foot-high waves, and
+//a pool spills over a sill 10-20 cm deep: every trough laid the sill bare, so the fall's pool and
+//the creek it feeds came apart and joined again every few seconds (checkerboard-islands,
+//2026-12-17). Real waves break at a height of ~0.78 of the depth, so ~0.39 either side of still.
+//Read from the water field where the consumer has one (DW_DEPTH_CAP, defined at the splice;
+//waterFieldAt must come before it).
 //FUDGE: every FALL_RINGS value is a look choice; only the speed is physics.
 ARestlessOcean.DynamicWaves.FALL_RINGS_MAX = 16;
+ARestlessOcean.DynamicWaves.FALL_RINGS_DEPTH_CAP = 0.35;   //x the depth, either side of the still level
 ARestlessOcean.DynamicWaves.FALL_RINGS = {
   wavelength: 4.0,     //m
   decay: 6.0,          //m: e-fold of the height with distance from the line
@@ -23874,6 +23890,14 @@ ARestlessOcean.DynamicWaves.FALL_RINGS_GLSL = (function(){
     'float fallRingGate(vec4 ex){',
     '  return dwSurfaceLevel < -1.0e8 ? 1.0 : 1.0 - smoothstep(0.6, 1.5, abs(dwSurfaceLevel - ex.x));',
     '}',
+    '#ifdef DW_DEPTH_CAP',
+    'float fallRingsDepthCap(vec2 xz, float h){',
+    '  float lim = ' + ARestlessOcean.DynamicWaves.FALL_RINGS_DEPTH_CAP.toFixed(3) + ' * waterFieldAt(xz).g;',
+    '  return lim > 1.0e-4 ? h * lim / sqrt(lim * lim + h * h) : 0.0;',
+    '}',
+    '#else',
+    'float fallRingsDepthCap(vec2 xz, float h){ return h; }',
+    '#endif',
     'float fallRingsHeightAt(vec2 xz){',
     '  if(fallRingCount < 0.5) return 0.0;',
     '  float decay = max(fallRingWave.z, 0.1);',
@@ -23916,7 +23940,7 @@ ARestlessOcean.DynamicWaves.FALL_RINGS_GLSL = (function(){
     '    sum += wt * p.x * side * env * sets * sin(k * dd - w * tw + ph);',
     '    wsum += wt;',
     '  }',
-    '  return wsum > 0.0 ? sum / wsum : 0.0;',
+    '  return wsum > 0.0 ? fallRingsDepthCap(xz, sum / wsum) : 0.0;',
     '}',
     'vec2 fallRingsSlopeAt(vec2 xz){',
     '  if(fallRingCount < 0.5) return vec2(0.0);',
@@ -31176,7 +31200,8 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     return self.worldLighting ? '#define STARRY_WORLD_LIGHTING\n#include <starry_world_lighting_pars>' : '';
   }
   function dynamicWavesGLSL(){
-    return ARestlessOcean.DynamicWaves ? ARestlessOcean.DynamicWaves.consumerGLSL()
+    //Both water stages define waterFieldAt above the splice: the pool waves take their depth cap from it.
+    return ARestlessOcean.DynamicWaves ? '#define DW_DEPTH_CAP\n' + ARestlessOcean.DynamicWaves.consumerGLSL()
       : 'float dwSurfaceLevel = -1.0e9;\nuniform float dynamicWavesEnabled;\nuniform vec2 dynamicWavesCenter;\nuniform float dynamicWavesHalfWidth;\n'
         + 'float dynamicWavesHeightAt(vec2 xz){ return 0.0; }\nvec2 dynamicWavesSlopeAt(vec2 xz){ return vec2(0.0); }\n'
         + 'float dynamicWavesMeshCellAt(vec2 xz, vec2 camXZ){ return 0.0; }\nfloat dynamicWavesVertexHeightAt(vec2 xz, float cell){ return 0.0; }\n'

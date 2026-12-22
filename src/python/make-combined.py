@@ -4,10 +4,14 @@ import tempfile
 
 #Bundles every a-restless-ocean source file into a single distributable, in the
 #same load order the examples use (see examples/personal-ocean/islands.html — that
-#order is the source of truth for inter-file dependencies). Produces two files in
+#order is the source of truth for inter-file dependencies). Produces in
 #dist/:
-#   a-restless-ocean.<VERSION>.js      — concatenated, debug-stripped, readable
-#   a-restless-ocean.<VERSION>.min.js  — additionally GLSL-comment-stripped + terser
+#   a-restless-ocean.v<VERSION>.js      — concatenated, debug-stripped, readable
+#   a-restless-ocean.v<VERSION>.min.js  — additionally GLSL-comment-stripped + terser
+#   a-restless-ocean.master.js / .master.min.js — the same, under a stable name
+#and removes any older a-restless-ocean.v*.js / .v*.min.js. The version lives in
+#version.txt beside this script (just "0.3.0"): to release, edit it and rerun.
+#Path-anchored: runs from anywhere.
 #
 #Two strip passes run here:
 #  1. DEBUG regions — anything between //$DEBUG_START$ and //$DEBUG_END$ markers is
@@ -18,7 +22,7 @@ import tempfile
 #  2. GLSL comments — in the min build only, the quoted '//...' lines inside the
 #     shader string-arrays are dropped to shrink the payload before terser.
 
-VERSION  = 'v0.3.0'
+HERE     = os.path.dirname(os.path.abspath(__file__))
 LIB_NAME = 'a-restless-ocean'
 
 #Ordered list of source files (relative to ../js/). Mirrors the proven <script>
@@ -137,11 +141,46 @@ def strip_glsl_comments(code):
         out.append(line)
     return GLSL_BLOCK_COMMENT.sub('', '\n'.join(out))
 
+def read_version():
+    path = os.path.join(HERE, 'version.txt')
+    try:
+        with open(path, encoding='utf-8') as f:
+            version = f.read().strip()
+    except OSError:
+        raise SystemExit('version.txt not found beside make-combined.py (' + path + ')')
+    if version[:1] in ('v', 'V'):
+        version = version[1:]
+    if not re.match(r'^\d+\.\d+\.\d+$', version):
+        raise SystemExit('version.txt must hold major.minor.patch, e.g. 1.3.0 (got %r)' % version)
+    return version
+
+def publish(out_dir, lib, version, readable, minified=None):
+    #Writes lib.vX.js (+ .min.js when minified is given), overwrites lib.master.js (+ .min.js),
+    #then deletes every OTHER version's lib.v*.js / .v*.min.js. Deletion runs only after the
+    #writes succeed, so a failed build never leaves dist/ without a bundle.
+    os.makedirs(out_dir, exist_ok=True)
+    versioned = os.path.join(out_dir, '%s.v%s' % (lib, version))
+    master = os.path.join(out_dir, lib + '.master')
+    if isinstance(readable, str):
+        readable = readable.encode('utf-8')
+    outputs = [(versioned + '.js', readable), (master + '.js', readable)]
+    if minified is not None:
+        outputs += [(versioned + '.min.js', minified), (master + '.min.js', minified)]
+    for path, data in outputs:
+        with open(path, 'wb') as w:
+            w.write(data)
+        print('Wrote ' + path)
+    current = {os.path.basename(versioned + '.js'), os.path.basename(versioned + '.min.js')}
+    stale = re.compile(r'^%s\.v\d+\.\d+\.\d+(\.min)?\.js$' % re.escape(lib))
+    for name in sorted(os.listdir(out_dir)):
+        if stale.match(name) and name not in current:
+            os.remove(os.path.join(out_dir, name))
+            print('Removed old ' + name)
+
 def main():
-    output_dir = '../../dist/'
-    js_path  = os.path.abspath(output_dir + LIB_NAME + '.' + VERSION + '.js')
-    min_path = os.path.abspath(output_dir + LIB_NAME + '.' + VERSION + '.min.js')
-    js_dir   = '../js/'
+    version  = read_version()
+    output_dir = os.path.abspath(os.path.join(HERE, '..', '..', 'dist'))
+    js_dir   = os.path.join(HERE, '..', 'js') + '/'
 
     #Load each file, strip UMD exports + debug regions. Keep blocks separate so the
     #min pass can target only the shader/material files for GLSL-comment removal.
@@ -157,9 +196,6 @@ def main():
 
     #Readable (non-minified) distributable.
     combined_code = '\n'.join(code_blocks)
-    with open(js_path, 'w') as w:
-        w.write(combined_code)
-        print('Combined file written -> ' + js_path)
 
     #Minified distributable: extra GLSL-comment strip on the material blocks only
     #(so plain-JS strings containing '//', e.g. URLs, are never touched), then terser.
@@ -167,25 +203,23 @@ def main():
                   for c, mat in zip(code_blocks, is_material)]
     minify_src = '\n'.join(min_blocks)
 
-    tmp_name = None
-    try:
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.js',
-                                         dir=os.path.abspath(output_dir),
-                                         delete=False) as tmp:
-            tmp.write(minify_src)
-            tmp_name = tmp.name
-        proc = subprocess.Popen('terser ' + tmp_name, stdout=subprocess.PIPE, shell=True)
-        (uglified_js, err) = proc.communicate()
-        if proc.returncode == 0 and uglified_js:
-            with open(min_path, 'w') as w:
-                w.write(uglified_js.decode('utf-8'))
-                print('Minified file written -> ' + min_path)
-        else:
-            print('terser produced no output (is it installed? `npm i -g terser`); '
-                  'skipped the .min.js build.')
-    finally:
-        if tmp_name and os.path.exists(tmp_name):
-            os.remove(tmp_name)
+    uglified_js = None
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.js') as tmp:
+        tmp.write(minify_src)
+        tmp.flush()
+        try:
+            proc = subprocess.Popen(['terser', tmp.name], stdout=subprocess.PIPE)
+            (out, err) = proc.communicate()
+            if proc.returncode == 0 and out:
+                uglified_js = out
+        except FileNotFoundError:
+            pass
+    if uglified_js is None:
+        print('terser produced no output (is it installed? `npm i -g terser`); '
+              'skipped the .min.js build.')
+
+    publish(output_dir, LIB_NAME, version, combined_code, uglified_js)
 
 #Run everything you see above
-main()
+if __name__ == '__main__':
+    main()
