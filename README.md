@@ -1,3 +1,7 @@
+<p align="center">
+  🇪🇸 🇫🇷&nbsp; <a href="docs/README.md"><b>Read this in your language</b></a> &nbsp;🇯🇵 🇨🇳
+</p>
+
 # A-Restless-Ocean
 
 A-Restless-Ocean (formerly *a-water*) is a drop-in **procedural ocean** for the
@@ -28,10 +32,10 @@ Both providers default to `auto`, so you only set `<ocean-sky-provider>` or
 
 ## Prerequisites
 
-Built for [A-Frame](https://aframe.io/) **1.2.0+** and a WebGL2-capable browser.
+Built for [A-Frame](https://aframe.io/) **1.7.0+** and a WebGL2-capable browser.
 
 ```html
-<script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) is highly recommended.** It isn't
@@ -42,8 +46,8 @@ underwater fog. See [Sky integration](#sky-integration).
 
 ## Installing
 
-Copy `dist/a-restless-ocean.v0.2.0.min.js` and the `image-dir/a-water-assets/` folder
-into your project. The assets folder holds the foam textures and caustic map — it must
+Copy `dist/a-restless-ocean.v0.3.0.min.js` into your project, and copy the contents of the
+`assets/` folder into `image-dir/a-water-assets/`. These are the foam textures and caustic map — they must
 be reachable at `./image-dir/a-water-assets/` relative to your HTML file, or you can
 point somewhere else with `<ocean-assets-dir>` (see [Assets](#assets)).
 
@@ -53,7 +57,7 @@ Building from source: the version lives in `src/python/version.txt` (just `0.3.0
 
 ```html
 <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.2.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
 **With [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — strongly recommended;
@@ -62,7 +66,7 @@ see [Prerequisites](#prerequisites). Load it before the ocean, then wire them to
 ```html
 <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.2.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
 ```html
@@ -115,26 +119,28 @@ That alone gives you an animated, infinite ocean. Everything below is optional t
 ## Gallery — see it in action
 
 The quickest way to get a feel for the ocean is to watch it move. Every look below has a
-**live demo — click through and fly around**, then copy its snippet (or grab the full scene
-under `examples/showcase/`) as a starting point. Pair each with your own island/scene assets
+**live demo — click through and fly around**, then copy its snippet as a starting point. Pair each with your own island/scene assets
 and an `<a-starry-sky>` for the sky.
 
 | # | Look | Shows off | Demo |
 |---|---|---|---|
-| 1 | Tropical Lagoon | clear shallows + caustics | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=tropical-lagoon) |
-| 2 | Open Blue Ocean | deep-water body colour | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=open-blue-ocean) |
-| 3 | North Sea Storm | whitecaps + spray | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=north-sea-storm) |
-| 4 | Glassy Dawn | mirror reflections | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=glassy-dawn) |
-| 5 | Caribbean Shoals | strong caustics + foam | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=caribbean-shoals) |
-| 6 | Arctic Twilight | long low-sun shadows | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=arctic-twilight) |
-| 7 | Sunset Gold | sun-glint pillar | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=sunset-gold) |
-| 8 | Murky Harbor | coastal turbidity | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=murky-harbor) |
-| 9 | Underwater Reef | below-surface view | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=underwater-reef) |
-| 10 | Whitecap Gale | maximum spindrift | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=whitecap-gale) |
-| 11 | Moonlit Calm | night reflection | [▶](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=moonlit-calm) |
+| 1 | Tropical Lagoon | clear shallows + caustics | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=tropical-lagoon) |
+| 2 | Open Blue Ocean | deep-water body colour | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=open-blue-ocean) |
+| 3 | North Sea Storm | whitecaps + spray | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=north-sea-storm) |
+| 4 | Glassy Dawn | mirror reflections | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=glassy-dawn) |
+| 5 | Caribbean Shoals | strong caustics + foam | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=caribbean-shoals) |
+| 6 | Arctic Twilight | long low-sun shadows | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=arctic-twilight) |
+| 7 | Sunset Gold | sun-glint pillar | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=sunset-gold) |
+| 8 | Murky Harbor | coastal turbidity | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=murky-harbor) |
+| 9 | Underwater Reef | below-surface view | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=underwater-reef) |
+| 10 | Whitecap Gale | maximum spindrift | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=whitecap-gale) |
+| 11 | Moonlit Calm | night reflection | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=moonlit-calm) |
+| 12 | Semi-Calm Afternoon | light breeze, islands to explore | [▶](https://code-panda.com/examples/a-restless-ocean/v0.3.0/explorer?scene=semi-calm) |
+
+The [full demo list](https://code-panda.com/examples/a-restless-ocean/) also has the other looks on Checkerboard Islands.
 
 ### 1. Tropical Lagoon
-Clear, calm turquoise shallows with bright caustics. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=tropical-lagoon) · `examples/showcase/tropical-lagoon.html`
+Clear, calm turquoise shallows with bright caustics. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=tropical-lagoon)
 
 ```html
 <a-restless-ocean>
@@ -144,7 +150,7 @@ Clear, calm turquoise shallows with bright caustics. — [demo](https://code-pan
       <ocean-wind-x>3</ocean-wind-x>
       <ocean-wind-y>1</ocean-wind-y>
     </ocean-wind>
-    <ocean-chop>0.7</ocean-chop>
+    <ocean-chop>1.0</ocean-chop>
   </ocean-water>
   <ocean-caustics>
     <ocean-caustics-strength>1.6</ocean-caustics-strength>
@@ -156,7 +162,7 @@ Clear, calm turquoise shallows with bright caustics. — [demo](https://code-pan
 ```
 
 ### 2. Open Blue Ocean
-Deep navy with a steady mid swell. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=open-blue-ocean) · `examples/showcase/open-blue-ocean.html`
+Deep navy with a steady mid swell. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=open-blue-ocean)
 
 ```html
 <a-restless-ocean>
@@ -172,7 +178,7 @@ Deep navy with a steady mid swell. — [demo](https://code-panda.neocities.org/e
 ```
 
 ### 3. North Sea Storm
-Grey, wind-blown, heavy whitecaps and spray. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=north-sea-storm) · `examples/showcase/north-sea-storm.html`
+Grey, wind-blown, heavy whitecaps and spray. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=north-sea-storm)
 
 ```html
 <a-restless-ocean>
@@ -197,15 +203,15 @@ Grey, wind-blown, heavy whitecaps and spray. — [demo](https://code-panda.neoci
 ```
 
 ### 4. Glassy Dawn
-Near-still, mirror-flat, crisp reflections. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=glassy-dawn) · `examples/showcase/glassy-dawn.html`
+Near-still, mirror-flat, crisp reflections. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=glassy-dawn)
 
 ```html
 <a-restless-ocean>
   <ocean-water>
     <ocean-water-type>1</ocean-water-type>
     <ocean-wind>
-      <ocean-wind-x>1</ocean-wind-x>
-      <ocean-wind-y>0.5</ocean-wind-y>
+      <ocean-wind-x>0</ocean-wind-x>
+      <ocean-wind-y>0</ocean-wind-y>
     </ocean-wind>
     <ocean-chop>0.4</ocean-chop>
   </ocean-water>
@@ -217,7 +223,7 @@ Near-still, mirror-flat, crisp reflections. — [demo](https://code-panda.neocit
 ```
 
 ### 5. Caribbean Shoals
-Vivid turquoise with strong caustics and shore foam. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=caribbean-shoals) · `examples/showcase/caribbean-shoals.html`
+Vivid turquoise with strong caustics and shore foam. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=caribbean-shoals)
 
 ```html
 <a-restless-ocean>
@@ -227,7 +233,7 @@ Vivid turquoise with strong caustics and shore foam. — [demo](https://code-pan
       <ocean-wind-x>5</ocean-wind-x>
       <ocean-wind-y>2</ocean-wind-y>
     </ocean-wind>
-    <ocean-chop>0.9</ocean-chop>
+    <ocean-chop>1.0</ocean-chop>
   </ocean-water>
   <ocean-caustics>
     <ocean-caustics-strength>2.0</ocean-caustics-strength>
@@ -239,7 +245,7 @@ Vivid turquoise with strong caustics and shore foam. — [demo](https://code-pan
 ```
 
 ### 6. Arctic Twilight
-Cold, dark water under a low sun with long shadows. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=arctic-twilight) · `examples/showcase/arctic-twilight.html`
+Cold, dark water under a low sun with long shadows. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=arctic-twilight)
 
 ```html
 <a-restless-ocean>
@@ -261,7 +267,7 @@ Cold, dark water under a low sun with long shadows. — [demo](https://code-pand
 ```
 
 ### 7. Sunset Gold
-Built to show off the sun-glint pillar. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=sunset-gold) · `examples/showcase/sunset-gold.html`
+Built to show off the sun-glint pillar. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=sunset-gold)
 
 ```html
 <a-restless-ocean>
@@ -269,9 +275,9 @@ Built to show off the sun-glint pillar. — [demo](https://code-panda.neocities.
     <ocean-water-type>1</ocean-water-type>
     <ocean-wind>
       <ocean-wind-x>7</ocean-wind-x>
-      <ocean-wind-y>4</ocean-wind-y>
+      <ocean-wind-y>5</ocean-wind-y>
     </ocean-wind>
-    <ocean-chop>1.0</ocean-chop>
+    <ocean-chop>1.2</ocean-chop>
   </ocean-water>
   <ocean-reflection>
     <ocean-reflection-scale>1.2</ocean-reflection-scale>
@@ -281,7 +287,7 @@ Built to show off the sun-glint pillar. — [demo](https://code-panda.neocities.
 ```
 
 ### 8. Murky Harbor
-Green coastal water with short underwater visibility. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=murky-harbor) · `examples/showcase/murky-harbor.html`
+Green coastal water with short underwater visibility. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=murky-harbor)
 
 ```html
 <a-restless-ocean>
@@ -291,7 +297,7 @@ Green coastal water with short underwater visibility. — [demo](https://code-pa
       <ocean-wind-x>4</ocean-wind-x>
       <ocean-wind-y>2</ocean-wind-y>
     </ocean-wind>
-    <ocean-chop>0.8</ocean-chop>
+    <ocean-chop>1.0</ocean-chop>
   </ocean-water>
   <ocean-foam>
     <ocean-foam-start>0.10</ocean-foam-start>
@@ -300,7 +306,7 @@ Green coastal water with short underwater visibility. — [demo](https://code-pa
 ```
 
 ### 9. Underwater Reef
-Fly the camera below the surface for the ceiling / caustic view. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=underwater-reef) · `examples/showcase/underwater-reef.html`
+Fly the camera below the surface for the ceiling / caustic view. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=underwater-reef)
 
 ```html
 <a-restless-ocean>
@@ -310,7 +316,7 @@ Fly the camera below the surface for the ceiling / caustic view. — [demo](http
       <ocean-wind-x>4</ocean-wind-x>
       <ocean-wind-y>2</ocean-wind-y>
     </ocean-wind>
-    <ocean-chop>0.8</ocean-chop>
+    <ocean-chop>1.0</ocean-chop>
     <ocean-height-offset>6</ocean-height-offset>
   </ocean-water>
   <ocean-caustics>
@@ -320,7 +326,7 @@ Fly the camera below the surface for the ceiling / caustic view. — [demo](http
 ```
 
 ### 10. Whitecap Gale
-Maximum spray, spindrift stripping off the surface. — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=whitecap-gale) · `examples/showcase/whitecap-gale.html`
+Maximum spray, spindrift stripping off the surface. — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=whitecap-gale)
 
 ```html
 <a-restless-ocean>
@@ -345,7 +351,7 @@ Maximum spray, spindrift stripping off the surface. — [demo](https://code-pand
 ```
 
 ### 11. Moonlit Calm
-Quiet night water (pair with a night `<a-starry-sky>`). — [demo](https://code-panda.neocities.org/examples/a-restless-ocean/v0.2.0/ocean?scene=moonlit-calm) · `examples/showcase/moonlit-calm.html`
+Quiet night water (pair with a night `<a-starry-sky>`). — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/ocean?scene=moonlit-calm)
 
 ```html
 <a-restless-ocean>
@@ -364,6 +370,22 @@ Quiet night water (pair with a night `<a-starry-sky>`). — [demo](https://code-
   <ocean-atmosphere>
     <ocean-sky-provider>a-starry-sky</ocean-sky-provider>
   </ocean-atmosphere>
+</a-restless-ocean>
+```
+
+### 12. Semi-Calm Afternoon
+A light breeze over Checkerboard Islands on a summer afternoon. Walk or fly, with sound (large download) — [demo](https://code-panda.com/examples/a-restless-ocean/v0.3.0/explorer?scene=semi-calm)
+
+```html
+<a-restless-ocean>
+  <ocean-water>
+    <ocean-water-type>1</ocean-water-type>
+    <ocean-wind>
+      <ocean-wind-x>3</ocean-wind-x>
+      <ocean-wind-y>2</ocean-wind-y>
+    </ocean-wind>
+    <ocean-chop>0.8</ocean-chop>
+  </ocean-water>
 </a-restless-ocean>
 ```
 
@@ -859,4 +881,4 @@ restless water. 🌊
 * *And so many other websites and individuals. Thank you for filling our worlds with amazing oceans, deep, mysterious, and uncharted.*
 
 ## License
-This project is licensed under the MIT License — see the [LICENSE.md](./LICENSE.md) file for details.
+This project is licensed under the MIT License — see the [LICENSE](./LICENSE) file for details.
