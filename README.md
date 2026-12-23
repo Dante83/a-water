@@ -10,6 +10,8 @@ for matching sky, sun and atmosphere, or runs standalone.
 > **Warning:** this is a heavy real-time renderer — it expects a reasonably powerful
 > desktop GPU. It is not intended for mobile phones.
 
+**GPU requirement:** your browser must report at least 32 texture units (`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 only guarantees 16, and on a 16-unit device parts of the scene will not draw. You can check yours at [webglreport.com](https://webglreport.com/?v=2) under "Max Texture Image Units".
+
 ## Working with other libraries
 
 The ocean runs fine on its own. Drop it next to a sibling library and it finds that
