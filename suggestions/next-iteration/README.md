@@ -21,6 +21,7 @@ This is a reading-and-arithmetic review. Nothing here was run in a browser, so e
 | [06-caustics.md](./06-caustics.md) | Caustics computed from the real surface, and quick wins on the current ones |
 | [07-physical-units.md](./07-physical-units.md) | Carrying SI light through the materials, the unit-unsafe constants, the tone curve |
 | [08-shared-foundations.md](./08-shared-foundations.md) | Entrained air, the wind bus, time precision, frame-rate independence, tests |
+| [09-unmerged-work.md](./09-unmerged-work.md) | Commits left on side branches, to take or drop |
 
 ## How entries are tagged
 
