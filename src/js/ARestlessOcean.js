@@ -14,6 +14,15 @@ ARestlessOcean = {
   Passes: {}
 };
 
+//World-space vector from a light's target to the light (toward the sun), unnormalised. World positions,
+//as THREE lights by them: an <a-light>'s own local position says nothing about where its entity put it.
+ARestlessOcean._lightTargetScratch = null;
+ARestlessOcean.lightOffset = function(light, out){
+  const target = ARestlessOcean._lightTargetScratch || (ARestlessOcean._lightTargetScratch = new THREE.Vector3());
+  light.getWorldPosition(out);
+  return out.sub(light.target.getWorldPosition(target));
+};
+
 //── Uniform cloning ───────────────────────────────────────────────────────────
 //THREE.UniformsUtils.clone() deep-clones the value types it knows about —
 //Vector2/3/4, Color, Matrix3/4, Quaternion, Texture — but a value that is a

@@ -62,8 +62,7 @@ ARestlessOcean.Passes.OceanShadowPass.prototype.tick = function(ctx){
 
   const mainLight = ctx.sunLight;
   const sunDir = ctx.sunDirectionScratch;
-  sunDir.set(mainLight.position.x, mainLight.position.y, mainLight.position.z);
-  sunDir.sub(mainLight.target.position).negate().normalize();
+  ARestlessOcean.lightOffset(mainLight, sunDir).negate().normalize();
   const firstMeshUniforms = instances[keys[0]].material.uniforms;
   this.csm.render(this.renderer, ctx.camera, sunDir, firstMeshUniforms);
 

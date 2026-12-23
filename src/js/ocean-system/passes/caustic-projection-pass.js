@@ -302,8 +302,7 @@ ARestlessOcean.Passes.CausticProjectionPass.prototype.tick = function(ctx){
   if(ctx.sunLight){
     const ml = ctx.sunLight;
     light.color.copy(ml.color);
-    sunDir.set(ml.position.x, ml.position.y, ml.position.z)
-      .sub(ml.target.position).negate().normalize();
+    ARestlessOcean.lightOffset(ml, sunDir).negate().normalize();
     const cosZ = Math.max(-sunDir.y, 0.0);
     //Schlick air->water transmission (same as the murk dir term in tick) —
     //at grazing sun most light reflects OFF the surface and never enters

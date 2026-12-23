@@ -4,7 +4,7 @@
   <head>
 
     <meta charset="UTF-8">
-    <title>Island Retreat</title>
+    <title>A-Restless-Ocean</title>
 
     <!--Meta-->
     <meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no,user-scalable=no,maximum-scale=1">
@@ -13,27 +13,23 @@
     <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
     <!-- Our Minified Library -->
-    <script src="../../dist/a-water.v0.1.0.min.js"></script>
-
-    <!-- If you're using this library, include it after <a-water> as it also includes an <a-ocean> tag and will break the library. -->
-    <script src="https://cdn.jsdelivr.net/gh/donmccurdy/aframe-extras@v6.1.1/dist/aframe-extras.min.js"></script>
-
-    <!-- Let's add a sky for a background -->
-    <script src="https://unpkg.com/aframe-sun-sky@3.0.3/dist/aframe-sun-sky.min.js"></script>
+    <script src="../../dist/a-restless-ocean.master.min.js"></script>
   <!--Scene Scripts-->
   </head>
   <body>
-    <a-scene id="scene-root" light="defaultLightsEnabled: true;" renderer="antialias: true; sortObjects: true;">
-      <a-entity id="rig" movement-controls="speed: 4;" position="0 150 0;">
-        <a-entity camera="near: 0.1; far: 7000.0;" look-controls="pointerLockEnabled: true" wasd-controls="acceleration: 300" position="0 1.6 0"></a-entity>
+    <a-scene id="scene-root" light="defaultLightsEnabled: false;" renderer="antialias: true; sortTransparentObjects: true;">
+      <a-entity id="rig" position="0 4 0">
+        <a-entity camera="near: 0.1; far: 7000.0;" look-controls="pointerLockEnabled: true" wasd-controls="acceleration: 300; fly: true" position="0 1.6 0"></a-entity>
       </a-entity>
 
-      <!-- A default sky -->
-      <a-sun-sky material="side:back; sunPosition: 1.0 1.0 0.0"></a-sun-sky>
+      <!-- A plain sky, sun and fill light. See the README for a-starry-sky, which looks far better. -->
+      <a-sky color="#8ab8e6" radius="6000"></a-sky>
+      <a-light type="directional" color="#fff2dd" intensity="2.0" position="1 0.6 -1"></a-light>
+      <a-light type="hemisphere" color="#bcd8ff" ground-color="#2a3a48" intensity="1.0"></a-light>
 
       <!-- The ocean we want to create. It works better with things to refract and real time lighting,
       but this gives an idea of the most basic setup. -->
-      <a-ocean></a-ocean>
+      <a-restless-ocean></a-restless-ocean>
     </a-scene>
   </body>
 </html>

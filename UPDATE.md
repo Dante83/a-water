@@ -1,7 +1,7 @@
 **Version 0.3.0 — "the ocean meets the land"**
 
 * Added **multiple bodies of water**: ocean, lakes, rivers, creeks and falls now render
-  side by side as one material family (see [`WATER-TYPES.md`](./WATER-TYPES.md)).
+  side by side as one material family.
 * Decomposed the 3497-line `ocean-grid.js` down to 1712 lines, extracting its render passes
   into modules under `ocean-system/passes/` that share an `init / resize / tick / dispose`
   lifecycle. A pure refactor with no visual change, but it makes room for the new passes.

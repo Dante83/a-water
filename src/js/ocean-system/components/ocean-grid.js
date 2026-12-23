@@ -2184,7 +2184,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     //The waterline overlay too (Phase 8e): main render only.
     if(self.waterlinePass) self.waterlinePass.setVisible(false);
 
-    //Update directional lights list (collect all in scene)
+    //Update directional lights list. Direct children of the scene win (where a-starry-sky puts its lights).
     if(self.directionalLights.length === 0){
       for(let i = 0, numItems = self.scene.children.length; i < numItems; ++i){
         let child = self.scene.children[i];
@@ -2197,6 +2197,20 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
         else if(!self._fallbackHemiLight && child.type === 'HemisphereLight'){
           self._fallbackHemiLight = child;
         }
+      }
+    }
+
+    //Standalone only: A-Frame nests <a-light> (and the default lights) inside entity groups, so search the
+    //whole graph for whatever is still missing. Throttled, since a scene may never have one of the two;
+    //this also picks up lights added later. A sky provider's lights are direct children, so never here.
+    if(self._skyProvider === 'standalone' && (self.directionalLights.length === 0 || !self._fallbackHemiLight)){
+      self._lightSearchCountdown = (self._lightSearchCountdown || 0) - 1;
+      if(self._lightSearchCountdown <= 0){
+        self._lightSearchCountdown = 30;
+        self.scene.traverse(function(o){
+          if(o.isDirectionalLight && self.directionalLights.length === 0) self.directionalLights.push(o);
+          else if(o.isHemisphereLight && !self._fallbackHemiLight) self._fallbackHemiLight = o;
+        });
       }
     }
 
@@ -2784,8 +2798,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
         if(self.brightestDirectionalLight){
           const ml = self.brightestDirectionalLight;
           const i = ml.intensity;
-          self._uwSunDirScratch.set(ml.position.x, ml.position.y, ml.position.z)
-            .sub(ml.target.position).negate().normalize();
+          ARestlessOcean.lightOffset(ml, self._uwSunDirScratch).negate().normalize();
           //cosZenith = max(dot(-sunDir, up), 0); sunDir points sun->target, so -sunDir.y is the lift.
           const cosZ = Math.max(-self._uwSunDirScratch.y, 0.0);
           //Schlick air→water reflectance, r0 = ((1-1.333)/(1+1.333))^2 ≈ 0.02037
@@ -3081,7 +3094,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
         const sun = self.brightestDirectionalLight;
         if(!self._uwCausticSun){ self._uwCausticSun = new THREE.Vector3(); }
         if(!self._causticSunAir){ self._causticSunAir = new THREE.Vector3(); }
-        const air = self._causticSunAir.copy(sun.target.position).sub(sun.position).normalize();
+        const air = ARestlessOcean.lightOffset(sun, self._causticSunAir).negate().normalize();
         const d = self._uwCausticSun.copy(air);
         //Snell into a flat surface (n = 1.33): the direction the light travels in the water.
         const eta = 1.0 / 1.33, cosI = -d.y, k = 1.0 - eta * eta * (1.0 - cosI * cosI);
@@ -3332,8 +3345,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
         } else {
           uniformsRef.brightestDirectionalLight.value.set(color.r * intensity, color.g * intensity, color.b * intensity);
         }
-        directionalLightDirection.set(mainLight.position.x, mainLight.position.y, mainLight.position.z);
-        directionalLightDirection.sub(mainLight.target.position).negate().normalize();
+        ARestlessOcean.lightOffset(mainLight, directionalLightDirection).negate().normalize();
         uniformsRef.brightestDirectionalLightDirection.value.set(directionalLightDirection.x, directionalLightDirection.y, directionalLightDirection.z);
         //Stash the same direction for the chunk's HG sun phase. Convention
         //matches water-shader.glsl's `brightestDirectionalLightDirection`:
@@ -3551,8 +3563,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
         self._splashSunColor.copy(ml.color).multiplyScalar(ml.intensity);
         //Direction TO the sun (world): the light points position -> target, so the
         //sun lies along (position - target). Feeds the splash forward-scatter phase.
-        self._splashSunDir.set(ml.position.x, ml.position.y, ml.position.z)
-          .sub(ml.target.position).normalize();
+        ARestlessOcean.lightOffset(ml, self._splashSunDir).normalize();
       } else {
         self._splashSunColor.setRGB(1.0, 1.0, 1.0);
       }

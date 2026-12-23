@@ -7,3 +7,13 @@ examples/personal-ocean
 src/glsl/ocean-material/DEBUG_MODES.md
 examples/demos/
 src/python/__pycache__/
+
+# Internal design notes and research (kept locally, not shipped)
+update-suggestions.md
+a-land-water-contract.md
+WATER-TYPES.md
+WATER-TYPES-PROGRESS.md
+UNDERWATER-VOLUME.md
+OCEAN-SHADOWS.md
+NEARSHORE-WAVES.md
+research/
