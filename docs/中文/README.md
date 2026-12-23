@@ -24,10 +24,10 @@ A-Restless-Ocean（原名 *a-water*）是一个即插即用的**程序化海洋*
 
 ## 前置条件
 
-适用于 [A-Frame](https://aframe.io/) **1.7.0+** 以及支持 WebGL2 的浏览器。
+适用于 [A-Frame](https://aframe.io/) **1.8.0+** 以及支持 WebGL2 的浏览器。
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **强烈推荐使用 [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)。** 它不是硬性要求，没有它海洋也能检测到并独立运行，但水面会从天空获取反射和光照，因此 a-starry-sky 能让它发挥最佳效果：它提供太阳/月亮、光照和大气，并解锁太阳眩光、昼夜变化、日食以及与之匹配的水下雾效。参见 [天空集成](#sky-integration)。
@@ -41,14 +41,14 @@ A-Restless-Ocean（原名 *a-water*）是一个即插即用的**程序化海洋*
 **独立运行（无天空）：**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
 **配合 [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** —— 强烈推荐；参见 [前置条件](#prerequisites)。请先于海洋加载它，然后将二者连接起来：
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

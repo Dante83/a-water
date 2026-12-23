@@ -31,10 +31,10 @@ Kedua provider secara default menggunakan `auto`, jadi Anda hanya perlu mengatur
 
 ## Prasyarat
 
-Dibuat untuk [A-Frame](https://aframe.io/) **1.7.0+** dan peramban yang mendukung WebGL2.
+Dibuat untuk [A-Frame](https://aframe.io/) **1.8.0+** dan peramban yang mendukung WebGL2.
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) sangat direkomendasikan.** Ini bukan syarat wajib — laut mendeteksi ketiadaannya dan berjalan mandiri — tetapi air memantulkan dan menerima cahaya dari langit, sehingga a-starry-sky-lah yang membuatnya tampil paling baik: ia menyediakan matahari/bulan, pencahayaan dan atmosfer, serta membuka kilau matahari, siang/malam, gerhana, dan kabut bawah air yang selaras. Lihat [Integrasi langit](#sky-integration).
@@ -48,7 +48,7 @@ Membangun dari sumber: versi berada di `src/python/version.txt` (hanya `0.3.0`).
 **Mandiri (tanpa langit):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -56,7 +56,7 @@ Membangun dari sumber: versi berada di `src/python/version.txt` (hanya `0.3.0`).
 lihat [Prasyarat](#prerequisites). Muat sebelum laut, lalu hubungkan keduanya:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

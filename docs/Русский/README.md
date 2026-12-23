@@ -32,10 +32,10 @@ A-Restless-Ocean (ранее *a-water*) — это готовый к подкл�
 
 ## Предварительные требования
 
-Создано для [A-Frame](https://aframe.io/) **1.7.0+** и браузера с поддержкой WebGL2.
+Создано для [A-Frame](https://aframe.io/) **1.8.0+** и браузера с поддержкой WebGL2.
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) настоятельно рекомендуется.** Это не обязательное
@@ -52,7 +52,7 @@ A-Restless-Ocean (ранее *a-water*) — это готовый к подкл�
 **Автономно (без неба):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -60,7 +60,7 @@ A-Restless-Ocean (ранее *a-water*) — это готовый к подкл�
 см. [Предварительные требования](#prerequisites). Загрузите его до океана, затем свяжите их между собой:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

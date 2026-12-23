@@ -28,10 +28,10 @@ A-Restless-Ocean（旧名 *a-water*）は、[A-Frame Web Framework](https://afra
 
 ## 前提条件
 
-[A-Frame](https://aframe.io/) **1.7.0 以上**と WebGL2 対応のブラウザ向けに作られています。
+[A-Frame](https://aframe.io/) **1.8.0 以上**と WebGL2 対応のブラウザ向けに作られています。
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) を強く推奨します。** 必須ではありません。海は不在を検出して単独で動作します。ただし水は空から反射と光を受けるため、見栄えを最大限に引き出すには a-starry-sky が必要です。太陽と月、照明、大気を供給し、太陽のグリント、昼夜、日食、そして一致する水中の霧を有効にします。[空との連携](#sky-integration) を参照。
@@ -45,7 +45,7 @@ A-Restless-Ocean（旧名 *a-water*）は、[A-Frame Web Framework](https://afra
 **単独（空なし）:**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -53,7 +53,7 @@ A-Restless-Ocean（旧名 *a-water*）は、[A-Frame Web Framework](https://afra
 [前提条件](#prerequisites) を参照。海より前に読み込み、その後で接続します:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

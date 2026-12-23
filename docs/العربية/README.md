@@ -29,10 +29,10 @@ A-Restless-Ocean (المعروف سابقاً باسم *a-water*) هو **محي�
 
 ## المتطلبات الأساسية
 
-مبني لـ [A-Frame](https://aframe.io/) **1.7.0 فأعلى** ومتصفح يدعم WebGL2.
+مبني لـ [A-Frame](https://aframe.io/) **1.8.0 فأعلى** ومتصفح يدعم WebGL2.
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **يُوصى بشدة بـ [a-starry-sky](https://github.com/Dante83/A-Starry-Sky).** وهو ليس شرطاً صارماً — إذ يكتشف المحيط غيابه ويعمل بشكل مستقل — لكن الماء يعكس ويستمد الإضاءة من السماء، لذا فإن a-starry-sky هو ما يجعله يبدو في أفضل حالاته: إذ يوفر الشمس والقمر والإضاءة والغلاف الجوي، ويفعّل وهج الشمس على الماء، والنهار والليل، والكسوف، والضباب المطابق تحت الماء. انظر [تكامل السماء](#sky-integration).
@@ -46,7 +46,7 @@ A-Restless-Ocean (المعروف سابقاً باسم *a-water*) هو **محي�
 **مستقل (بدون سماء):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -54,7 +54,7 @@ A-Restless-Ocean (المعروف سابقاً باسم *a-water*) هو **محي�
 انظر [المتطلبات الأساسية](#prerequisites). حمّله قبل المحيط، ثم اربطهما معاً:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

@@ -24,10 +24,10 @@ A-Restless-Ocean (আগের নাম *a-water*) হলো [A-Frame Web Frame
 
 ## পূর্বশর্ত
 
-[A-Frame](https://aframe.io/) **1.7.0+** এবং WebGL2-সক্ষম ব্রাউজারের জন্য তৈরি।
+[A-Frame](https://aframe.io/) **1.8.0+** এবং WebGL2-সক্ষম ব্রাউজারের জন্য তৈরি।
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) খুবই সুপারিশকৃত।** এটি কঠোর শর্ত নয় — সাগর এর অনুপস্থিতি টের পেয়ে স্বতন্ত্রভাবে চলে — তবে জল আকাশ থেকে প্রতিফলন ও আলো নেয়, তাই a-starry-sky-ই এটিকে সবচেয়ে সুন্দর দেখায়: এটি সূর্য/চাঁদ, আলো ও বায়ুমণ্ডল জোগায় এবং সূর্যের ঝিলিক, দিন/রাত, গ্রহণ ও মিলে যাওয়া পানির নিচের কুয়াশা সম্ভব করে। দেখুন [Sky integration](#sky-integration)।
@@ -41,14 +41,14 @@ A-Restless-Ocean (আগের নাম *a-water*) হলো [A-Frame Web Frame
 **স্বতন্ত্র (কোনো sky ছাড়া):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky)-এর সাথে** — দৃঢ়ভাবে সুপারিশকৃত; দেখুন [Prerequisites](#prerequisites)। সাগরের আগে এটি লোড করুন, তারপর দুটো যুক্ত করুন:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

@@ -31,10 +31,10 @@ Cả hai nhà cung cấp đều mặc định là `auto`, nên bạn chỉ cần
 
 ## Yêu cầu tiên quyết
 
-Được xây dựng cho [A-Frame](https://aframe.io/) **1.7.0+** và trình duyệt hỗ trợ WebGL2.
+Được xây dựng cho [A-Frame](https://aframe.io/) **1.8.0+** và trình duyệt hỗ trợ WebGL2.
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) rất được khuyến nghị.** Đây không phải
@@ -55,7 +55,7 @@ Biên dịch từ mã nguồn: phiên bản nằm trong `src/python/version.txt`
 **Độc lập (không có bầu trời):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -63,7 +63,7 @@ Biên dịch từ mã nguồn: phiên bản nằm trong `src/python/version.txt`
 xem [Yêu cầu tiên quyết](#prerequisites). Tải nó trước đại dương, rồi kết nối chúng với nhau:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

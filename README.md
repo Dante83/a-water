@@ -32,10 +32,10 @@ Both providers default to `auto`, so you only set `<ocean-sky-provider>` or
 
 ## Prerequisites
 
-Built for [A-Frame](https://aframe.io/) **1.7.0+** and a WebGL2-capable browser.
+Built for [A-Frame](https://aframe.io/) **1.8.0+** and a WebGL2-capable browser.
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) is highly recommended.** It isn't
@@ -56,7 +56,7 @@ Building from source: the version lives in `src/python/version.txt` (just `0.3.0
 **Standalone (no sky):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -64,7 +64,7 @@ Building from source: the version lives in `src/python/version.txt` (just `0.3.0
 see [Prerequisites](#prerequisites). Load it before the ocean, then wire them together:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

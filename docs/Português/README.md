@@ -31,10 +31,10 @@ Ambos os provedores usam `auto` por padrão, então você só define `<ocean-sky
 
 ## Pré-requisitos
 
-Feito para [A-Frame](https://aframe.io/) **1.7.0+** e um navegador com suporte a WebGL2.
+Feito para [A-Frame](https://aframe.io/) **1.8.0+** e um navegador com suporte a WebGL2.
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) é altamente recomendado.** Não é um
@@ -55,7 +55,7 @@ Compilando a partir do código-fonte: a versão fica em `src/python/version.txt`
 **Autônomo (sem céu):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -63,7 +63,7 @@ Compilando a partir do código-fonte: a versão fica em `src/python/version.txt`
 veja [Pré-requisitos](#prerequisites). Carregue-o antes do oceano e depois conecte os dois:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

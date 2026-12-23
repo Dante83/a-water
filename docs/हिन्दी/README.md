@@ -24,10 +24,10 @@ A-Restless-Ocean (पहले *a-water*) [A-Frame Web Framework](https://aframe
 
 ## पूर्वापेक्षाएं
 
-[A-Frame](https://aframe.io/) **1.7.0+** और WebGL2-सक्षम ब्राउज़र के लिए बनाया गया।
+[A-Frame](https://aframe.io/) **1.8.0+** और WebGL2-सक्षम ब्राउज़र के लिए बनाया गया।
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) की अत्यधिक अनुशंसा की जाती है।** यह कठोर आवश्यकता नहीं है — महासागर उसकी अनुपस्थिति का पता लगाता है और स्वतंत्र रूप से चलता है — लेकिन जल आकाश से परावर्तन और प्रकाश लेता है, इसलिए a-starry-sky ही इसे सबसे अच्छा दिखाता है: यह सूर्य/चंद्रमा, प्रकाश और वायुमंडल प्रदान करता है और सूर्य की चमक, दिन/रात, ग्रहण और मिलते-जुलते पानी के नीचे के कोहरे को अनलॉक करता है। देखें: [Sky integration](#sky-integration)।
@@ -41,14 +41,14 @@ A-Restless-Ocean (पहले *a-water*) [A-Frame Web Framework](https://aframe
 **स्टैंडअलोन (बिना आकाश):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) के साथ** — जोरदार अनुशंसित; देखें: [Prerequisites](#prerequisites)। महासागर से पहले इसे लोड करें, फिर उन्हें जोड़ें:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

@@ -35,10 +35,10 @@ Oba dostawcy domyślnie mają `auto`, więc ustawiasz `<ocean-sky-provider>` lub
 
 ## Wymagania wstępne
 
-Zbudowane dla [A-Frame](https://aframe.io/) **1.7.0+** i przeglądarki z obsługą WebGL2.
+Zbudowane dla [A-Frame](https://aframe.io/) **1.8.0+** i przeglądarki z obsługą WebGL2.
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) jest mocno zalecane.** Nie jest
@@ -62,7 +62,7 @@ poprzedniej wersji z `dist/`.
 **Samodzielnie (bez nieba):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -70,7 +70,7 @@ poprzedniej wersji z `dist/`.
 zobacz [Wymagania wstępne](#prerequisites). Załaduj je przed oceanem, a potem połącz ze sobą:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

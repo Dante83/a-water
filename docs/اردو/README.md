@@ -31,10 +31,10 @@ A-Restless-Ocean (پہلے *a-water*) ایک ڈراپ اِن **پروسیجرل 
 
 ## پیشگی شرائط
 
-[A-Frame](https://aframe.io/) **1.7.0+** اور WebGL2 کے قابل براؤزر کے لیے بنایا گیا۔
+[A-Frame](https://aframe.io/) **1.8.0+** اور WebGL2 کے قابل براؤزر کے لیے بنایا گیا۔
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) کی شدید سفارش کی جاتی ہے۔** یہ سخت شرط نہیں ہے —
@@ -53,7 +53,7 @@ a-starry-sky ہی اسے اپنی بہترین شکل دیتا ہے: یہ سور
 **خود مختار (بغیر آسمان کے):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -61,7 +61,7 @@ a-starry-sky ہی اسے اپنی بہترین شکل دیتا ہے: یہ سور
 دیکھیں [Prerequisites](#prerequisites)۔ سمندر سے پہلے اسے لوڈ کریں، پھر انہیں آپس میں جوڑیں:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

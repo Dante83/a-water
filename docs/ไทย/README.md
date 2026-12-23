@@ -31,10 +31,10 @@ A-Restless-Ocean (เดิมชื่อ *a-water*) คือ **มหาส�
 
 ## สิ่งที่ต้องมีก่อน
 
-สร้างขึ้นสำหรับ [A-Frame](https://aframe.io/) **1.7.0+** และเบราว์เซอร์ที่รองรับ WebGL2
+สร้างขึ้นสำหรับ [A-Frame](https://aframe.io/) **1.8.0+** และเบราว์เซอร์ที่รองรับ WebGL2
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) แนะนำอย่างยิ่ง** ไม่ได้เป็นข้อกำหนดที่บังคับ —
@@ -53,7 +53,7 @@ A-Restless-Ocean (เดิมชื่อ *a-water*) คือ **มหาส�
 **Standalone (ไม่มีท้องฟ้า):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
@@ -61,7 +61,7 @@ A-Restless-Ocean (เดิมชื่อ *a-water*) คือ **มหาส�
 ดู [สิ่งที่ต้องมีก่อน](#prerequisites) โหลดมันก่อนมหาสมุทร แล้วจึงเชื่อมต่อทั้งสอง:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```

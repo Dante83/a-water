@@ -24,10 +24,10 @@ A-Restless-Ocean(구 *a-water*)은 [A-Frame 웹 프레임워크](https://aframe.
 
 ## 사전 요구 사항
 
-[A-Frame](https://aframe.io/) **1.7.0 이상**과 WebGL2를 지원하는 브라우저를 대상으로 제작되었습니다.
+[A-Frame](https://aframe.io/) **1.8.0 이상**과 WebGL2를 지원하는 브라우저를 대상으로 제작되었습니다.
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky)를 강력히 권장합니다.** 필수 요구 사항은 아닙니다. 바다는 a-starry-sky가 없음을 감지하고 단독으로 실행되지만, 물은 하늘에서 반사와 빛을 받으므로 a-starry-sky가 있어야 가장 좋아 보입니다. a-starry-sky는 태양/달, 조명, 대기를 제공하고, 태양 반짝임, 낮/밤, 일식, 그리고 맞춰진 수중 안개를 가능하게 합니다. [하늘 통합](#sky-integration)을 참고하세요.
@@ -41,14 +41,14 @@ A-Restless-Ocean(구 *a-water*)은 [A-Frame 웹 프레임워크](https://aframe.
 **단독 실행(하늘 없음):**
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky)와 함께** — 강력히 권장합니다. [사전 요구 사항](#prerequisites)을 참고하세요. 바다보다 먼저 로드한 뒤 두 요소를 연결하세요:
 
 ```html
-<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
 <script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
 ```
