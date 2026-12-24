@@ -48,7 +48,6 @@ ARestlessOcean.LUTlibraries.OceanHeightBandLibrary = function(parentOceanGrid){
   this.textureHeight = data.patch_data_size;
   this.N = data.number_of_octaves;
   this.renderer = renderer;
-  document.body.appendChild(renderer.domElement);
 
   //Wind and JONSWAP parameters (shared across cascades).
   //
