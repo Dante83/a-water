@@ -57,7 +57,15 @@ uniform vec3 brightestDirectionalLightDirection;   //from the sun TOWARD the sce
 uniform vec3 skyAmbientColor;
 uniform float t;
 
+//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.
+//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.
+#ifdef SUN_SHADOW_COMPARE
+uniform sampler2DShadow sunShadowMap;
+float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }
+#else
 uniform sampler2D sunShadowMap;
+float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }
+#endif
 uniform mat4 sunShadowMatrix;
 uniform vec2 sunShadowMapSize;
 uniform float sunShadowRadius;
@@ -219,10 +227,10 @@ float sunShadowMapAt(vec3 p){
   float refZ = sc.z + sunShadowBias;
   vec2 ts = (1.0 / sunShadowMapSize) * sunShadowRadius;
   float s = 0.0;
-  s += refZ < texture2D(sunShadowMap, sc.xy + vec2(-0.5, -0.5) * ts).r ? 1.0 : 0.0;
-  s += refZ < texture2D(sunShadowMap, sc.xy + vec2( 0.5, -0.5) * ts).r ? 1.0 : 0.0;
-  s += refZ < texture2D(sunShadowMap, sc.xy + vec2(-0.5,  0.5) * ts).r ? 1.0 : 0.0;
-  s += refZ < texture2D(sunShadowMap, sc.xy + vec2( 0.5,  0.5) * ts).r ? 1.0 : 0.0;
+  s += sunShadowTap(sc.xy + vec2(-0.5, -0.5) * ts, refZ);
+  s += sunShadowTap(sc.xy + vec2( 0.5, -0.5) * ts, refZ);
+  s += sunShadowTap(sc.xy + vec2(-0.5,  0.5) * ts, refZ);
+  s += sunShadowTap(sc.xy + vec2( 0.5,  0.5) * ts, refZ);
   return mix(1.0, 0.25 * s, smoothstep(0.0, 0.05, edge));
 }
 //...times the clouds overhead.

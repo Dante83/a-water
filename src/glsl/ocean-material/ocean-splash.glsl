@@ -58,7 +58,15 @@ uniform float uDropTopSize;       //cell-local radius of the LARGEST cluster dro
 uniform float uWindBreakup;       //how hard rising wind shreds big drops into fine spray (0 = off)
 
 //Scene sun shadow receive (same map + params as the water shader's sunShadow*).
-uniform sampler2D sunShadowMap;   //THREE directional-light depth shadow map
+//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.
+//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.
+#ifdef SUN_SHADOW_COMPARE
+uniform sampler2DShadow sunShadowMap;
+float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }
+#else
+uniform sampler2D sunShadowMap;
+float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }
+#endif
 uniform vec2 sunShadowMapSize;    //shadow map resolution in texels
 uniform float sunShadowRadius;    //PCF tap spread (light.shadow.radius)
 uniform float sunShadowBias;      //depth bias (light.shadow.bias + console offset)
@@ -272,8 +280,7 @@ float getSplashSunShadow(){
   float shadow = 0.0;
   for(int x = -1; x <= 1; x++){
     for(int y = -1; y <= 1; y++){
-      float d = texture2D(sunShadowMap, sc.xy + vec2(float(x), float(y)) * texelSize).r;
-      shadow += refZ < d ? 1.0 : 0.0;
+      shadow += sunShadowTap(sc.xy + vec2(float(x), float(y)) * texelSize, refZ);
     }
   }
   shadow *= (1.0 / 9.0);
