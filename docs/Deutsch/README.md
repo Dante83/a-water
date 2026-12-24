@@ -12,7 +12,7 @@ für passenden Himmel, Sonne und Atmosphäre oder läuft eigenständig.
 > **Warnung:** Dies ist ein aufwendiger Echtzeit-Renderer – er erwartet eine ordentlich leistungsfähige
 > Desktop-GPU. Er ist nicht für Mobiltelefone gedacht.
 
-**GPU-Anforderung:** Dein Browser muss mindestens 32 Textureinheiten melden (`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 garantiert nur 16, und auf einem Gerät mit 16 Einheiten werden Teile der Szene nicht gezeichnet. Du kannst deinen Wert bei [webglreport.com](https://webglreport.com/?v=2) unter „Max Texture Image Units“ prüfen.
+**GPU-Anforderung:** Der Ozean braucht 16 Textureinheiten (`MAX_TEXTURE_IMAGE_UNITS`), so viele, wie WebGL2 garantiert und Browser unter Windows höchstens anbieten. [a-faraway-land](https://github.com/Dante83/a-faraway-land) braucht weiterhin 32: In einer Szene damit werden auf einem Gerät mit 16 Einheiten Teile nicht gezeichnet. Du kannst deinen Wert bei [webglreport.com](https://webglreport.com/?v=2) unter „Max Texture Image Units“ prüfen.
 
 ## Zusammenarbeit mit anderen Bibliotheken
 

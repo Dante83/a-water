@@ -34,7 +34,8 @@ uniform float uEdgeWobble;   //m the side edges wander in and out
 uniform vec2 uWind;          //m/s, the ocean wind (world X, Z)
 uniform float uWindSway;     //gust strength as a fraction of the mean wind (0: steady)
 //The creek's WaterField, cascade 0 (the texture the flowing surface stands on; aliased).
-uniform sampler2D waterFieldCascade0;
+//(waterFieldCascade0 is a layer of the packed field maps: passes/packed-maps-pass.js.)
+//PACKED_MAPS_INJECTION_POINT
 uniform vec2 waterFieldCascadeCenter[3];
 uniform float waterFieldCascadeHalfWidth[3];
 
@@ -56,7 +57,7 @@ float creekLevelAt(vec2 xz, float fallback){
   vec2 d = abs(xz - waterFieldCascadeCenter[0]);
   if(max(d.x, d.y) > 0.89 * waterFieldCascadeHalfWidth[0]) return fallback;
   vec2 uv = (xz - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;
-  vec4 f = texture2D(waterFieldCascade0, uv);
+  vec4 f = aroMap(waterFieldCascade0, uv);
   //Known-dry texels (RT0.a ≥ 1 there) hold their nearest wet texel's level — beside a fall
   //often the creek 3 m up, which yanked the ribbon's bank-side vertices into slivers (round 9).
   return f.a > 0.5 ? fallback : f.r;

@@ -69,6 +69,8 @@ JS_FILE_NAMES = [
     'ocean-system/passes/terrain-ortho-pass.js',
     'ocean-system/field/water-tile-decoder.js',
     'ocean-system/field/land-light.js',
+    #Before the grid, which splices its GLSL into every water shader as it is built.
+    'ocean-system/passes/packed-maps-pass.js',
     'ocean-system/passes/water-tile-decode-pass.js',
     'ocean-system/passes/water-field-pass.js',
     'ocean-system/passes/swell-arrival-pass.js',

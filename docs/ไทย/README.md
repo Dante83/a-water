@@ -11,7 +11,7 @@ A-Restless-Ocean (เดิมชื่อ *a-water*) คือ **มหาส�
 > **คำเตือน:** นี่คือตัวเรนเดอร์เรียลไทม์ที่หนักมาก ต้องการ GPU บนเดสก์ท็อปที่ค่อนข้างแรง
 > ไม่ได้ออกแบบมาสำหรับโทรศัพท์มือถือ
 
-**ความต้องการของ GPU:** เบราว์เซอร์ของคุณต้องรายงาน texture unit อย่างน้อย 32 หน่วย (`MAX_TEXTURE_IMAGE_UNITS`) WebGL2 รับประกันเพียง 16 และบนอุปกรณ์ที่มี 16 หน่วย บางส่วนของฉากจะไม่แสดงผล คุณตรวจสอบได้ที่ [webglreport.com](https://webglreport.com/?v=2) ภายใต้ "Max Texture Image Units"
+**ความต้องการของ GPU:** มหาสมุทรต้องใช้ texture unit 16 หน่วย (`MAX_TEXTURE_IMAGE_UNITS`) ซึ่งเท่ากับที่ WebGL2 รับประกัน และเป็นจำนวนสูงสุดที่เบราว์เซอร์บน Windows มีให้ ส่วน [a-faraway-land](https://github.com/Dante83/a-faraway-land) ยังต้องใช้ 32 หน่วย: ในฉากที่ใช้ไลบรารีนี้ บางส่วนจะไม่แสดงผลบนอุปกรณ์ที่มี 16 หน่วย คุณตรวจสอบได้ที่ [webglreport.com](https://webglreport.com/?v=2) ภายใต้ "Max Texture Image Units"
 
 ## การทำงานร่วมกับไลบรารีอื่น
 

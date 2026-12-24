@@ -60,18 +60,18 @@ ARestlessOcean.Passes.WaterfallMistPass.solarElevation = function(og){
 };
 //The flowing material's uniforms the mist aliases (see the header).
 ARestlessOcean.Passes.WaterfallMistPass.SHARED_UNIFORMS = [
+  //Not here: the maps packed into arrays, which every water material shares already (PackedMapsPass.attach).
   'brightestDirectionalLight', 'brightestDirectionalLightDirection', 'skyAmbientColor', 't',
   'sunShadowMap', 'sunShadowMatrix', 'sunShadowMapSize', 'sunShadowRadius', 'sunShadowBias', 'sunShadowEnabled',
   'refractionDepthTexture', 'inverseProjectionMatrix', 'screenResolution', 'underwaterFactor',
-  'atmosphereTransmittance', 'atmosphereMieInscattering', 'atmosphereRayleighInscattering',
   'atmSunPosition', 'atmMoonPosition', 'atmSunHorizonFade', 'atmMoonHorizonFade',
   'atmScatteringSunIntensity', 'atmScatteringMoonIntensity', 'atmMoonLightColor',
   'atmCameraHeight', 'atmDistanceScale',
   //The land's skyline and sky visibility (field/land-light.js): the cliff's shadow and the gorge's sky.
-  'landHorizonTex', 'landHorizonAtlas', 'landHorizonFrame', 'landHorizonParams', 'landGroundTex', 'landGroundFrame', 'landLightOn',
+  'landHorizonAtlas', 'landHorizonFrame', 'landHorizonParams', 'landGroundFrame', 'landLightOn',
   'ambientPiFix',
   //The falls' shadow (passes/waterfall-shadow-pass.js).
-  'fallShadowMap', 'fallShadowMatrix', 'fallShadowParams'
+  'fallShadowMatrix', 'fallShadowParams'
 ];
 
 ARestlessOcean.Passes.WaterfallMistPass.prototype.init = function(scene){
@@ -79,6 +79,7 @@ ARestlessOcean.Passes.WaterfallMistPass.prototype.init = function(scene){
   const def = ARestlessOcean.Materials.Ocean.waterfallMistMaterial;
   const og = this.oceanGrid;
   const uniforms = ARestlessOcean.cloneUniforms(def.uniforms);
+  if(og.packedMapsPass) og.packedMapsPass.attach(uniforms);
   const flow = og.flowSurfacePass && og.flowSurfacePass.material;
   if(flow){
     for(let i = 0; i < WM.SHARED_UNIFORMS.length; ++i){

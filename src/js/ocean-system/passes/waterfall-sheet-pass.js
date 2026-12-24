@@ -79,28 +79,28 @@ ARestlessOcean.Passes.WaterfallSheetPass.STRANDS_PER_TICK = 2;   //~0.85 ms each
 ARestlessOcean.Passes.WaterfallSheetPass.WIND_RETRACE = 0.5;
 //The creek-material uniforms the sheet aliases (see the header).
 ARestlessOcean.Passes.WaterfallSheetPass.SHARED_UNIFORMS = [
+  //Not here: the maps packed into arrays, which every water material shares already (PackedMapsPass.attach).
   'brightestDirectionalLight', 'brightestDirectionalLightDirection', 'skyAmbientColor',
   'waterAbsorption', 'waterScattering', 'waterSurfaceY', 'specBoost', 'foamHueKeep', 't',
   'sunShadowMap', 'sunShadowMatrix', 'sunShadowMapSize', 'sunShadowRadius', 'sunShadowBias', 'sunShadowEnabled',
-  'refractionLinearDepth', 'refractionColorTexture', 'gBufferNormal', 'refractionDepthTexture',
+  'refractionLinearDepth', 'refractionDepthTexture',
   'inverseProjectionMatrix', 'inverseViewMatrix', 'screenResolution',
-  'cameraNearFar', 'ssrViewMatrix', 'ssrProjectionMatrix', 'ssrMaxSteps', 'blueNoiseTexture',
+  'cameraNearFar', 'ssrViewMatrix', 'ssrProjectionMatrix', 'ssrMaxSteps',
   'meteringSurveyTexture', 'meteringSurveyValid', 'underwaterFactor',
-  'atmosphereTransmittance', 'atmosphereMieInscattering', 'atmosphereRayleighInscattering',
   'atmSunPosition', 'atmMoonPosition', 'atmSunHorizonFade', 'atmMoonHorizonFade',
   'atmScatteringSunIntensity', 'atmScatteringMoonIntensity', 'atmMoonLightColor',
   'atmCameraHeight', 'atmDistanceScale',
-  'waterFieldCascade0', 'waterFieldCascadeCenter', 'waterFieldCascadeHalfWidth',
-  'causticMap', 'causticIntensityMultiplier',
+  'waterFieldCascadeCenter', 'waterFieldCascadeHalfWidth',
+  'causticIntensityMultiplier',
   //Ring 0's corridor objects, which _streamCorridors fills: the sheet evaluates the creek's
   //step-aside rule with the very same boxes.
   'fallCorridorA', 'fallCorridorB', 'fallCorridorCount',
-  'foamOpacityMap', 'foamNormalMap', 'flowWaveProfile', 'flowRippleScale',
+  'flowWaveProfile', 'flowRippleScale',
   //The land's skyline and sky visibility (field/land-light.js): the cliff's shadow and the gorge's sky.
-  'landHorizonTex', 'landHorizonAtlas', 'landHorizonFrame', 'landHorizonParams', 'landGroundTex', 'landGroundFrame', 'landLightOn',
+  'landHorizonAtlas', 'landHorizonFrame', 'landHorizonParams', 'landGroundFrame', 'landLightOn',
   'ambientPiFix',
   //The falls' shadow (passes/waterfall-shadow-pass.js).
-  'fallShadowMap', 'fallShadowMatrix', 'fallShadowParams'
+  'fallShadowMatrix', 'fallShadowParams'
 ];
 
 ARestlessOcean.Passes.WaterfallSheetPass.prototype.init = function(scene){
@@ -108,6 +108,7 @@ ARestlessOcean.Passes.WaterfallSheetPass.prototype.init = function(scene){
   const def = ARestlessOcean.Materials.Ocean.waterfallSheetMaterial;
   const og = this.oceanGrid;
   const uniforms = ARestlessOcean.cloneUniforms(def.uniforms);
+  if(og.packedMapsPass) og.packedMapsPass.attach(uniforms);
   const flow = og.flowSurfacePass && og.flowSurfacePass.material;
   if(flow){
     for(let i = 0; i < WS.SHARED_UNIFORMS.length; ++i){
@@ -117,7 +118,7 @@ ARestlessOcean.Passes.WaterfallSheetPass.prototype.init = function(scene){
   }
   this.material = new THREE.ShaderMaterial({
     uniforms: uniforms,
-    vertexShader: def.vertexShader,
+    vertexShader: ARestlessOcean.splicePackedMaps(def.vertexShader),
     fragmentShader: ARestlessOcean.spliceWorldLighting(ARestlessOcean.spliceLandLight(def.fragmentShader(false, null, !!og.causticsEnabled)), uniforms),
     transparent: true,
     //Writes depth: from above the lip the tongue must hide the fall behind it (one mesh,

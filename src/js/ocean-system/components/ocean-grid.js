@@ -160,11 +160,9 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
   this.time = 0.0;
   this.causticMap;
   this.foamColorMap;
-  this.foamOpacityMap;
   this.foamNormalMap;
   this.foamRenderMap;
   this.exclusionMap;
-  this.terrainOrthoMap;
   this.windVelocity = data.wind_velocity;
   this.atmosphericPerspectiveEnabled = data.atmospheric_perspective_enabled;
   this.atmosphericPerspectiveDistanceScale = data.atmospheric_perspective_distance_scale;
@@ -261,20 +259,16 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     texture.colorSpace = THREE.LinearSRGBColorSpace;
     texture.anisotropy = 8;
     texture.format = THREE.RGBAFormat;
-    self.foamOpacityMap = texture;
   }, function(err){
     console.error(err);
   });
 
-  //THE FOAM MASK RIDES IN THE COLOUR MAP'S ALPHA. The water program was at 33 of
-  //the 32 texture units a device guarantees once a-starry-sky's clouds came in, and
-  //a program over the limit does not link. The colour map is RGB and the mask is one
-  //channel at the same size, so they pack with nothing lost, and the water samples
-  //one map where it sampled two (water-shader.glsl foamDiffuseMap). Alpha is never
+  //THE FOAM MASK RIDES IN THE COLOUR MAP'S ALPHA. The colour map is RGB and the mask is one
+  //channel at the same size, so they pack with nothing lost, and the water and the waterfall
+  //sheet sample one map where they sampled two (water-shader.glsl foamDiffuseMap). Alpha is never
   //sRGB-decoded, so the mask stays linear in an sRGB texture. Packed through
   //getImageData into a DataTexture, never by drawing alpha into a canvas: a canvas
   //stores premultiplied colour and would darken the foam where the mask is thin.
-  //foamOpacityMap stays loaded for the waterfall sheet, which still reads it.
   Promise.all([foamColorPromise, foamOpacityPromise]).then(function(textures){
     const colorImage = textures[0].image;
     const maskImage = textures[1].image;
@@ -1190,7 +1184,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
   //FlowSurfacePass draws creeks with — FFT, ocean CSM and cascade debug compiled
   //out. Substituted here rather than in the template, like $horizon_skirt.
   function buildVertexShader(atmEnabled, skirt, flowing){
-    return ARestlessOcean.Materials.Ocean.waterMaterial.vertexShader
+    return ARestlessOcean.splicePackedMaps(ARestlessOcean.Materials.Ocean.waterMaterial.vertexShader)
       .replace(/\$atmospheric_perspective_enabled/g, atmEnabled ? '1' : '0')
       .replace(/\$horizon_skirt/g, skirt ? '1' : '0')
       .replace(/\$flowing_water/g, flowing ? '1' : '0')
@@ -1255,6 +1249,14 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
         + 'float dynamicWavesMeshCellAt(vec2 xz, vec2 camXZ){ return 0.0; }\nfloat dynamicWavesVertexHeightAt(vec2 xz, float cell){ return 0.0; }\n'
         + 'float dynamicWavesFoamAt(vec2 xz){ return 0.0; }';
   }
+  //The maps the water and waterfall shaders sample, packed into array textures: 16 texture units is all
+  //WebGL2 promises and all Windows has. Every water material shares its uniform objects BY REFERENCE,
+  //so each clone below re-attaches them.
+  if(!ARestlessOcean.Passes || !ARestlessOcean.Passes.PackedMapsPass){
+    throw new Error('[a-restless-ocean] passes/packed-maps-pass.js is not loaded. A page that lists the source ' +
+      'files one by one must load it before ocean-grid.js.');
+  }
+  this.packedMapsPass = new ARestlessOcean.Passes.PackedMapsPass(this);
   const vertexShaderSource = buildVertexShader(atmosphereReady, false);
   this.oceanMaterial = new THREE.ShaderMaterial({
     vertexShader: vertexShaderSource,
@@ -1278,6 +1280,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
   //a cross-body stomp with two. See ARestlessOcean.cloneUniforms for the array
   //deep-clone that UniformsUtils.clone does not do.
   this.oceanMaterial.uniforms = ARestlessOcean.cloneUniforms(ARestlessOcean.Materials.Ocean.waterMaterial.uniforms);
+  this.packedMapsPass.attach(this.oceanMaterial.uniforms);
   //Phase 2 WaveMask uniforms. Defined in ocean-wave-field.js next to the GLSL
   //they feed, rather than in the template, so the three consumers (this
   //material, the CSM caster, the height bake) share one declaration.
@@ -1493,6 +1496,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       //than deep-cloning them — so re-clone the uniforms properly on top.
       const tileMaterial = self.oceanMaterial.clone();
       tileMaterial.uniforms = ARestlessOcean.cloneUniforms(self.oceanMaterial.uniforms);
+      self.packedMapsPass.attach(tileMaterial.uniforms);
       const mesh = new THREE.InstancedMesh(geometry, tileMaterial, instanceCount[key]);
       mesh.frustumCulled = false;
       //Sit above the horizon skirt (renderOrder 1) so FFT ocean overwrites the
@@ -1634,6 +1638,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     const skirtMaterial = self.oceanMaterial.clone();
     //Same array deep-clone as the tile materials above.
     skirtMaterial.uniforms = ARestlessOcean.cloneUniforms(self.oceanMaterial.uniforms);
+    self.packedMapsPass.attach(skirtMaterial.uniforms);
     skirtMaterial.depthTest = true;
     skirtMaterial.depthWrite = false;
     skirtMaterial.fog = true;
@@ -1709,6 +1714,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
   this.createFlowingWaterMaterial = function(){
     const mat = self.oceanMaterial.clone();
     mat.uniforms = ARestlessOcean.cloneUniforms(self.oceanMaterial.uniforms);
+    self.packedMapsPass.attach(mat.uniforms);
     applyStaticWaterUniforms(mat.uniforms);
     const atmReady = !!(self.atmosphericPerspectiveEnabled && self.atmosphereFunctionsGLSL);
     mat.vertexShader = buildVertexShader(atmReady, false, true);
@@ -2134,7 +2140,8 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
 
 
   //── The texture-unit gate ───────────────────────────────────────────────────
-  //WebGL2 only guarantees MAX_TEXTURE_IMAGE_UNITS >= 16. A program that asks for
+  //WebGL2 only guarantees MAX_TEXTURE_IMAGE_UNITS >= 16, and 16 is all Windows offers
+  //(PackedMapsPass is how the water fits). A program that asks for
   //more than the device offers does not LINK, and three reports that once and
   //then goes quiet — so the ocean simply does not draw and nothing says why.
   //This counts the real number on the linked program and says so out loud.
@@ -2377,6 +2384,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     //the in/out transition is invisible. Pure overhead above water, so skip.
     if(self._wasUnderwater && self.reflectionPass){
       self.reflectionPass.tick({scene: scene, camera: sceneCamera});
+      self._reflectionPairDrawn = true;
     }
 
 
@@ -2397,11 +2405,10 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       });
       //foamRenderMap / exclusionMap always point at their (persistent) textures,
       //whether or not the pass re-rendered this frame. The water itself reads neither:
-      //it samples terrainOrthoMap, the pass's packed copy of both (one texture unit, not
-      //two; see TerrainOrthoPass's header).
+      //it samples terrainOrthoMap, the pass's packed copy of both (PackedMapsPass binds it;
+      //see TerrainOrthoPass's header).
       this.foamRenderMap = self.terrainOrthoPass.foamRenderTarget.texture;
       this.exclusionMap = self.terrainOrthoPass.exclusionRenderTarget.texture;
-      this.terrainOrthoMap = self.terrainOrthoPass.packedRenderTarget.texture;
     }
 
     //Re-assert the analytic twin's level provider (a wind change rebuilds the
@@ -3277,6 +3284,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
 
     self._syncSunShadowSampler();
     const worldLightingUniforms = self.worldLighting ? self.worldLighting.uniforms : null;
+    let seaUniforms = null, flowUniforms = null;
     for(let i = 0, numKeys = oceanGridInstanceKeys.length; i < numKeys; ++i){
       const uniformsRef = oceanPatchGeometryInstances[oceanGridInstanceKeys[i]].material.uniforms;
       //The sky's own uniform objects, by reference (see _adoptWorldLighting). A tile added
@@ -3294,7 +3302,10 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       if(self.mouthPlumePass) self.mouthPlumePass.writeUniforms(uniformsRef);
       ARestlessOcean.FlowHandoff.writeUniforms(uniformsRef, flowHandoffState);
       //The flowing surface carries no breakers or shore reflection of its own.
-      if(oceanPatchGeometryInstances[oceanGridInstanceKeys[i]].userData.flowingWater){
+      const isFlowing = !!oceanPatchGeometryInstances[oceanGridInstanceKeys[i]].userData.flowingWater;
+      if(isFlowing) flowUniforms = flowUniforms || uniformsRef;
+      else seaUniforms = seaUniforms || uniformsRef;
+      if(isFlowing){
         if(uniformsRef.shoreBreakerEnabled) uniformsRef.shoreBreakerEnabled.value = 0.0;
         if(uniformsRef.shoreReflectionEnabled) uniformsRef.shoreReflectionEnabled.value = 0.0;
       }
@@ -3364,9 +3375,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       uniformsRef.specFalloffFarDist.value = self.specFalloffFarDist;
       uniformsRef.foamStartLevel.value = self.foamStart;
       uniformsRef.foamDiffuseMap.value = self.foamColorMap;
-      uniformsRef.foamOpacityMap.value = self.foamOpacityMap;
       uniformsRef.foamNormalMap.value = self.foamNormalMap;
-      uniformsRef.terrainOrthoMap.value = self.terrainOrthoMap;
       uniformsRef.baseHeightOffset.value = self.heightOffset;
       //WaterField cascades (Phase 1b) — see water-shader.glsl's waterFieldLevelAt.
       if(self.waterFieldPass && self.waterFieldPass.cascades.length === 3){
@@ -3555,6 +3564,15 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       //Blue noise dithering — always update time, texture comes from sky if available
       uniformsRef.blueNoiseTime.value = performance.now();
     }
+
+    //Copy what the loop just bound into the arrays the water shaders sample. After the loop, because
+    //it reads the uniforms; before the main render, which is the only one that draws them.
+    self.packedMapsPass.tick({
+      sea: seaUniforms || flowUniforms,
+      flow: flowUniforms,
+      underwaterRendered: self._reflectionPairDrawn === true
+    });
+    self._reflectionPairDrawn = false;
 
     //Horizon skirt follows the camera in XZ and sits at the FFT ocean's rest
     //plane (heightOffset) so it is coplanar with the clipmap. Pinning it at

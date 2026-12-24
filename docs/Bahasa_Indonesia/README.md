@@ -12,7 +12,7 @@ untuk langit, matahari, dan atmosfer yang selaras, atau berjalan secara mandiri.
 > **Peringatan:** ini adalah renderer real-time yang berat — ia membutuhkan GPU desktop yang cukup kuat.
 > Ia tidak dimaksudkan untuk ponsel.
 
-**Kebutuhan GPU:** peramban Anda harus melaporkan setidaknya 32 texture unit (`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 hanya menjamin 16, dan pada perangkat dengan 16 unit, sebagian scene tidak akan tergambar. Anda dapat memeriksanya di [webglreport.com](https://webglreport.com/?v=2) pada bagian "Max Texture Image Units".
+**Kebutuhan GPU:** lautan membutuhkan 16 texture unit (`MAX_TEXTURE_IMAGE_UNITS`), jumlah yang dijamin WebGL2 dan batas yang disediakan peramban di Windows. [a-faraway-land](https://github.com/Dante83/a-faraway-land) masih membutuhkan 32: pada scene yang memakainya, sebagian tidak akan tergambar di perangkat dengan 16 unit. Anda dapat memeriksanya di [webglreport.com](https://webglreport.com/?v=2) pada bagian "Max Texture Image Units".
 
 ## Bekerja dengan pustaka lain
 

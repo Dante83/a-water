@@ -53,6 +53,7 @@ ARestlessOcean.Passes.WaterfallCloudPass.prototype.init = function(scene){
   const def = ARestlessOcean.Materials.Ocean.waterfallCloudMaterial;
   const og = this.oceanGrid;
   const uniforms = ARestlessOcean.cloneUniforms(def.uniforms);
+  if(og.packedMapsPass) og.packedMapsPass.attach(uniforms);
   const flow = og.flowSurfacePass && og.flowSurfacePass.material;
   const shared = ARestlessOcean.Passes.WaterfallMistPass.SHARED_UNIFORMS;
   if(flow){

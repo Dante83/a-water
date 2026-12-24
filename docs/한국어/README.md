@@ -6,7 +6,7 @@ A-Restless-Ocean(구 *a-water*)은 [A-Frame 웹 프레임워크](https://aframe.
 
 > **경고:** 이것은 무거운 실시간 렌더러이며, 상당히 성능이 좋은 데스크톱 GPU를 전제로 합니다. 모바일 폰용이 아닙니다.
 
-**GPU 요구 사항:** 브라우저가 최소 32개의 텍스처 유닛(`MAX_TEXTURE_IMAGE_UNITS`)을 보고해야 합니다. WebGL2는 16개만 보장하므로, 16개 유닛 장치에서는 장면의 일부가 그려지지 않습니다. [webglreport.com](https://webglreport.com/?v=2)에서 "Max Texture Image Units" 항목으로 확인할 수 있습니다.
+**GPU 요구 사항:** 바다에는 텍스처 유닛 16개(`MAX_TEXTURE_IMAGE_UNITS`)가 필요합니다. WebGL2가 보장하는 개수이며, Windows의 브라우저가 제공하는 최대치이기도 합니다. [a-faraway-land](https://github.com/Dante83/a-faraway-land)는 여전히 32개가 필요합니다. 이를 사용하는 장면에서는 16개 유닛 장치에서 일부가 그려지지 않습니다. [webglreport.com](https://webglreport.com/?v=2)에서 "Max Texture Image Units" 항목으로 확인할 수 있습니다.
 
 ## 다른 라이브러리와 함께 사용하기
 

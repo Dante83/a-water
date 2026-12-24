@@ -60,7 +60,7 @@ ARestlessOcean.Passes.WaterfallShadowPass = function(oceanGrid, sheetPass){
 //is not loaded: ARestlessOcean.spliceLandLight).
 ARestlessOcean.Passes.WaterfallShadowPass.GLSL = [
   '//── The falls\' shadow (passes/waterfall-shadow-pass.js) ──',
-  'uniform sampler2D fallShadowMap;   //RGB transmittance through the sheets, A nearest sheet depth toward the light',
+  '//fallShadowMap (packed, passes/packed-maps-pass.js): RGB transmittance through the sheets, A nearest sheet depth toward the light',
   'uniform mat4 fallShadowMatrix;     //world -> [0,1] map uv and depth',
   'uniform vec2 fallShadowParams;     //(on, depth bias in map units)',
   'float fallShadowAt(vec3 p){',
@@ -68,7 +68,7 @@ ARestlessOcean.Passes.WaterfallShadowPass.GLSL = [
   '  vec4 c = fallShadowMatrix * vec4(p, 1.0);',
   '  vec3 s = c.xyz / c.w;',
   '  if(any(lessThan(s, vec3(0.0))) || any(greaterThan(s, vec3(1.0)))) return 1.0;',
-  '  vec4 m = textureLod(fallShadowMap, s.xy, 0.0);',
+  '  vec4 m = aroOrtho(fallShadowMap, s.xy);',
   '  return s.z > m.a + fallShadowParams.y ? m.r : 1.0;',
   '}'
 ].join('\n');

@@ -90,6 +90,11 @@ ARestlessOcean.spliceWorldLighting = function(src){
   return src.replace('//STARRY_WORLD_LIGHTING_INJECTION_POINT', function(){ return head + ARestlessOcean.STARRY_CLOUD_GLSL; });
 };
 
+//The packed maps (passes/packed-maps-pass.js) at their marker, in a vertex or a fragment shader.
+ARestlessOcean.splicePackedMaps = function(src){
+  return src.replace('//PACKED_MAPS_INJECTION_POINT', function(){ return ARestlessOcean.Passes.PackedMapsPass.GLSL; });
+};
+
 ARestlessOcean.spliceLandLight = function(src){
   const LL = ARestlessOcean.LandLight;
   const glsl = LL && LL.GLSL ? LL.GLSL : [
@@ -101,7 +106,9 @@ ARestlessOcean.spliceLandLight = function(src){
   //...and the falls' own shadow (passes/waterfall-shadow-pass.js), same marker, same stub rule.
   const WS = ARestlessOcean.Passes && ARestlessOcean.Passes.WaterfallShadowPass;
   const fall = WS && WS.GLSL ? WS.GLSL : 'float fallShadowAt(vec3 p){ return 1.0; }';
-  return src.replace('//LAND_LIGHT_INJECTION_POINT', function(){ return glsl + '\n' + fall; });
+  //...both of which read packed maps, so every shader that takes them takes those too.
+  return ARestlessOcean.splicePackedMaps(src)
+    .replace('//LAND_LIGHT_INJECTION_POINT', function(){ return glsl + '\n' + fall; });
 };
 
 ARestlessOcean.cloneUniforms = function(src){

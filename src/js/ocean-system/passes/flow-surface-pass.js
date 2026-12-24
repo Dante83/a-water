@@ -29,9 +29,8 @@
 //exactly as it does on the seabed, and without it a lake and the creek running
 //into it lit their beds differently.
 //
-//The budget line this used to carry ("31 of 32 texture units") is also out of
-//date. Phase 10 collapsed the six cascade maps and the four ocean-CSM cascades
-//into two sampler2DArrays; the still-water ocean program measures 22 of 32 now.
+//TEXTURE UNITS: this is the program with none to spare, 16 of 16 with a-starry-sky on the
+//page (flowWaveProfile is the one it adds). See packed-maps-pass.js before giving it a map.
 //
 //GEOMETRY AND LOD (declared here, per the cross-cutting rules)
 //  inner 0.25 m cells over ±16 m (Phase 8e: rings and wakes lift the creek near the

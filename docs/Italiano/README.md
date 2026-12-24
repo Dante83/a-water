@@ -12,7 +12,7 @@ un'atmosfera coordinati, oppure funziona in modalità standalone.
 > **Avvertenza:** questo è un renderer in tempo reale pesante — richiede una GPU desktop
 > ragionevolmente potente. Non è pensato per i telefoni cellulari.
 
-**Requisito GPU:** il tuo browser deve riportare almeno 32 unità di texture (`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 ne garantisce solo 16, e su un dispositivo con 16 unità alcune parti della scena non verranno disegnate. Puoi verificare la tua su [webglreport.com](https://webglreport.com/?v=2) alla voce "Max Texture Image Units".
+**Requisito GPU:** l'oceano richiede 16 unità di texture (`MAX_TEXTURE_IMAGE_UNITS`), il numero garantito da WebGL2 e il massimo offerto dai browser su Windows. [a-faraway-land](https://github.com/Dante83/a-faraway-land) ne richiede ancora 32: in una scena che lo usa, alcune parti non verranno disegnate su un dispositivo con 16 unità. Puoi verificare la tua su [webglreport.com](https://webglreport.com/?v=2) alla voce "Max Texture Image Units".
 
 ## Lavorare con altre librerie
 

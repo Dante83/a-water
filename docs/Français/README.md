@@ -12,7 +12,7 @@ pour un ciel, un soleil et une atmosphère assortis, ou fonctionne en autonome.
 > **Attention :** il s'agit d'un moteur de rendu temps réel très exigeant — il requiert un GPU de bureau
 > raisonnablement puissant. Il n'est pas conçu pour les téléphones mobiles.
 
-**Configuration GPU requise :** votre navigateur doit annoncer au moins 32 unités de texture (`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 n'en garantit que 16, et sur un appareil à 16 unités certaines parties de la scène ne s'afficheront pas. Vous pouvez vérifier la vôtre sur [webglreport.com](https://webglreport.com/?v=2), sous « Max Texture Image Units ».
+**Configuration GPU requise :** l'océan a besoin de 16 unités de texture (`MAX_TEXTURE_IMAGE_UNITS`), le nombre que WebGL2 garantit et le maximum qu'offrent les navigateurs sous Windows. [a-faraway-land](https://github.com/Dante83/a-faraway-land) en demande toujours 32 : dans une scène qui l'utilise, certaines parties ne s'afficheront pas sur un appareil à 16 unités. Vous pouvez vérifier la vôtre sur [webglreport.com](https://webglreport.com/?v=2), sous « Max Texture Image Units ».
 
 ## Travailler avec d'autres bibliothèques
 

@@ -10,7 +10,7 @@ A-Restless-Ocean（旧名 *a-water*）は、[A-Frame Web Framework](https://afra
 > **警告:** これは負荷の大きいリアルタイムレンダラーです。ある程度高性能なデスクトップ GPU を想定しています。
 > モバイル端末向けではありません。
 
-**GPU の要件:** お使いのブラウザは、少なくとも 32 のテクスチャユニット（`MAX_TEXTURE_IMAGE_UNITS`）を報告する必要があります。WebGL2 が保証するのは 16 のみで、16 ユニットのデバイスではシーンの一部が描画されません。[webglreport.com](https://webglreport.com/?v=2) の「Max Texture Image Units」で確認できます。
+**GPU の要件:** 海に必要なテクスチャユニットは 16（`MAX_TEXTURE_IMAGE_UNITS`）です。これは WebGL2 が保証する数で、Windows のブラウザが提供する上限でもあります。[a-faraway-land](https://github.com/Dante83/a-faraway-land) は引き続き 32 を必要とします。これを使うシーンでは、16 ユニットのデバイスで一部が描画されません。[webglreport.com](https://webglreport.com/?v=2) の「Max Texture Image Units」で確認できます。
 
 ## 他のライブラリとの連携
 

@@ -12,7 +12,7 @@ para que el cielo, el sol y la atmósfera coincidan, o funciona de forma indepen
 > **Advertencia:** este es un renderizador en tiempo real pesado: requiere una GPU de escritorio
 > razonablemente potente. No está pensado para teléfonos móviles.
 
-**Requisito de GPU:** tu navegador debe informar de al menos 32 unidades de textura (`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 solo garantiza 16, y en un dispositivo con 16 unidades partes de la escena no se dibujarán. Puedes comprobar la tuya en [webglreport.com](https://webglreport.com/?v=2) en "Max Texture Image Units".
+**Requisito de GPU:** el océano necesita 16 unidades de textura (`MAX_TEXTURE_IMAGE_UNITS`), el número que WebGL2 garantiza y el máximo que ofrecen los navegadores en Windows. [a-faraway-land](https://github.com/Dante83/a-faraway-land) sigue necesitando 32: en una escena que lo use, algunas partes no se dibujarán en un dispositivo con 16 unidades. Puedes comprobar la tuya en [webglreport.com](https://webglreport.com/?v=2) en "Max Texture Image Units".
 
 ## Trabajar con otras bibliotecas
 

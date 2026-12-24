@@ -240,6 +240,7 @@ ARestlessOcean.Passes.LandReflectionPass = function(oceanGrid){
     r.xr.enabled = false;
     r.setRenderTarget(this.packed);
     r.render(this._packScene, this._packCamera);
+    this.packCount = (this.packCount || 0) + 1;   //PackedMapsPass re-copies on a change
     r.setRenderTarget(prevTarget);
     r.xr.enabled = prevXr;
   };

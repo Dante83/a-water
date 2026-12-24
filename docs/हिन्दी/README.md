@@ -6,7 +6,7 @@ A-Restless-Ocean (पहले *a-water*) [A-Frame Web Framework](https://aframe
 
 > **चेतावनी:** यह एक भारी रियल-टाइम रेंडरर है — इसके लिए एक उचित रूप से शक्तिशाली डेस्कटॉप GPU की आवश्यकता होती है। यह मोबाइल फ़ोन के लिए नहीं बनाया गया है।
 
-**GPU आवश्यकता:** आपके ब्राउज़र को कम से कम 32 टेक्सचर यूनिट (`MAX_TEXTURE_IMAGE_UNITS`) रिपोर्ट करनी चाहिए। WebGL2 केवल 16 की गारंटी देता है, और 16-यूनिट वाले डिवाइस पर दृश्य के कुछ हिस्से नहीं बनेंगे। आप इसे [webglreport.com](https://webglreport.com/?v=2) पर "Max Texture Image Units" के अंतर्गत जांच सकते हैं।
+**GPU आवश्यकता:** महासागर को 16 टेक्सचर यूनिट (`MAX_TEXTURE_IMAGE_UNITS`) चाहिए, जितनी की WebGL2 गारंटी देता है और Windows पर ब्राउज़र अधिकतम उतनी ही देते हैं। [a-faraway-land](https://github.com/Dante83/a-faraway-land) को अब भी 32 चाहिए: जिस दृश्य में वह हो, उसके कुछ हिस्से 16-यूनिट वाले डिवाइस पर नहीं बनेंगे। आप इसे [webglreport.com](https://webglreport.com/?v=2) पर "Max Texture Image Units" के अंतर्गत जांच सकते हैं।
 
 ## अन्य लाइब्रेरी के साथ काम करना
 

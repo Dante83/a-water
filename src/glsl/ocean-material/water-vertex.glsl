@@ -51,9 +51,9 @@ uniform float chop;
 //baked flat plane at baseHeightOffset was still what every vertex sat on,
 //so a lake at a different level never visibly raised.
 uniform float baseHeightOffset;
-uniform sampler2D waterFieldCascade0;
-uniform sampler2D waterFieldCascade1;
-uniform sampler2D waterFieldCascade2;
+//The maps the water shares, packed into arrays (passes/packed-maps-pass.js): a packed map's name
+//is its layer number, read with its group's function: aroMap, aroOrtho, aroGBuffer, aroDetail...
+//PACKED_MAPS_INJECTION_POINT
 uniform vec2 waterFieldCascadeCenter[3];
 uniform float waterFieldCascadeHalfWidth[3];
 
@@ -61,15 +61,15 @@ uniform float waterFieldCascadeHalfWidth[3];
 //Phase 2 header.
 vec4 sampleWaterFieldCascade0(vec2 worldXZ){
   vec2 uv = (worldXZ - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;
-  return texture2D(waterFieldCascade0, uv);
+  return aroMap(waterFieldCascade0, uv);
 }
 vec4 sampleWaterFieldCascade1(vec2 worldXZ){
   vec2 uv = (worldXZ - waterFieldCascadeCenter[1]) / (2.0 * waterFieldCascadeHalfWidth[1]) + 0.5;
-  return texture2D(waterFieldCascade1, uv);
+  return aroMap(waterFieldCascade1, uv);
 }
 vec4 sampleWaterFieldCascade2(vec2 worldXZ){
   vec2 uv = (worldXZ - waterFieldCascadeCenter[2]) / (2.0 * waterFieldCascadeHalfWidth[2]) + 0.5;
-  return texture2D(waterFieldCascade2, uv);
+  return aroMap(waterFieldCascade2, uv);
 }
 //Mirrors water-shader.glsl's waterFieldAt exactly (point-containment,
 //finest -> coarse, smoothstep crossfade at cascade boundaries). Keep the two

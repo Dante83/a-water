@@ -12,10 +12,7 @@ aby dopasować niebo, słońce i atmosferę, lub działa samodzielnie.
 > **Ostrzeżenie:** to wymagający renderer czasu rzeczywistego — wymaga przyzwoitej mocy
 > desktopowego GPU. Nie jest przeznaczony dla telefonów komórkowych.
 
-**Wymagania GPU:** Twoja przeglądarka musi zgłaszać co najmniej 32 jednostki tekstur
-(`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 gwarantuje tylko 16, a na urządzeniu z 16 jednostkami
-części sceny nie zostaną narysowane. Sprawdzisz to na [webglreport.com](https://webglreport.com/?v=2)
-w sekcji "Max Texture Image Units".
+**Wymagania GPU:** ocean potrzebuje 16 jednostek tekstur (`MAX_TEXTURE_IMAGE_UNITS`): tyle gwarantuje WebGL2 i tyle najwyżej udostępniają przeglądarki w systemie Windows. [a-faraway-land](https://github.com/Dante83/a-faraway-land) nadal potrzebuje 32: w scenie, która go używa, na urządzeniu z 16 jednostkami części sceny nie zostaną narysowane. Sprawdzisz to na [webglreport.com](https://webglreport.com/?v=2) w sekcji "Max Texture Image Units".
 
 ## Praca z innymi bibliotekami
 

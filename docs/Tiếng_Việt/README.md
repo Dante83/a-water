@@ -11,7 +11,7 @@ tự che bóng, bọt, caustics, bắn tóe/sương và hiển thị dưới nư
 > **Cảnh báo:** đây là một trình kết xuất thời gian thực nặng — nó cần một GPU máy tính để bàn khá mạnh.
 > Không dành cho điện thoại di động.
 
-**Yêu cầu GPU:** trình duyệt của bạn phải báo cáo ít nhất 32 đơn vị texture (`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 chỉ đảm bảo 16, và trên thiết bị 16 đơn vị, một phần cảnh sẽ không được vẽ. Bạn có thể kiểm tra tại [webglreport.com](https://webglreport.com/?v=2) ở mục "Max Texture Image Units".
+**Yêu cầu GPU:** đại dương cần 16 đơn vị texture (`MAX_TEXTURE_IMAGE_UNITS`), đúng số mà WebGL2 đảm bảo và là mức tối đa trình duyệt trên Windows cung cấp. [a-faraway-land](https://github.com/Dante83/a-faraway-land) vẫn cần 32: trong cảnh có dùng nó, một phần sẽ không được vẽ trên thiết bị 16 đơn vị. Bạn có thể kiểm tra tại [webglreport.com](https://webglreport.com/?v=2) ở mục "Max Texture Image Units".
 
 ## Làm việc với các thư viện khác
 

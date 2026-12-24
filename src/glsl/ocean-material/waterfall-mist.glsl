@@ -1,5 +1,9 @@
 precision highp float;
 
+//The maps the water shares, packed into arrays (passes/packed-maps-pass.js): a packed map's name
+//is its layer number, read with its group's function: aroMap, aroOrtho, aroGBuffer, aroDetail...
+//PACKED_MAPS_INJECTION_POINT
+
 //Waterfall mist fragment stage: a raymarched volume inside the CONES ARestlessOcean.WaterfallMistHull
 //builds along the water's paths (a closed round tube per few strands and per free-fall run: narrow at
 //the lip, opening downward, running on a little way over the pool past the landing).
@@ -121,9 +125,6 @@ varying float vViewDepth;
 #endif
 #if($atmospheric_perspective_enabled)
   precision highp sampler3D;
-  uniform sampler2D atmosphereTransmittance;
-  uniform sampler3D atmosphereMieInscattering;
-  uniform sampler3D atmosphereRayleighInscattering;
   uniform vec3 atmSunPosition;
   uniform vec3 atmMoonPosition;
   uniform float atmSunHorizonFade;
@@ -163,8 +164,8 @@ varying float vViewDepth;
     //Sun inscattering from 3D LUTs
     float zSun = parameterizationOfCosOfSourceZenithToZ(max(atmSunPosition.y, 0.0));
     vec3 uv3Sun = vec3(xParam, yHeight, zSun);
-    vec3 mieSun = texture(atmosphereMieInscattering, uv3Sun).rgb;
-    vec3 raySun = texture(atmosphereRayleighInscattering, uv3Sun).rgb;
+    vec3 mieSun = aroScatter(atmosphereMieInscattering, uv3Sun).rgb;
+    vec3 raySun = aroScatter(atmosphereRayleighInscattering, uv3Sun).rgb;
     float cosViewSun = dot(viewDir, atmSunPosition);
     vec3 fogSun = pow(atmSunHorizonFade, 3.0) * atmScatteringSunIntensity
                 * (miePhaseFunction(cosViewSun) * mieSun + rayleighPhaseFunction(cosViewSun) * raySun)
@@ -173,8 +174,8 @@ varying float vViewDepth;
     //Moon inscattering from 3D LUTs
     float zMoon = parameterizationOfCosOfSourceZenithToZ(max(atmMoonPosition.y, 0.0));
     vec3 uv3Moon = vec3(xParam, yHeight, zMoon);
-    vec3 mieMoon = texture(atmosphereMieInscattering, uv3Moon).rgb;
-    vec3 rayMoon = texture(atmosphereRayleighInscattering, uv3Moon).rgb;
+    vec3 mieMoon = aroScatter(atmosphereMieInscattering, uv3Moon).rgb;
+    vec3 rayMoon = aroScatter(atmosphereRayleighInscattering, uv3Moon).rgb;
     float cosViewMoon = dot(viewDir, atmMoonPosition);
     vec3 fogMoon = pow(atmMoonHorizonFade, 3.0) * atmScatteringMoonIntensity * atmMoonLightColor
                  * (miePhaseFunction(cosViewMoon) * mieMoon + rayleighPhaseFunction(cosViewMoon) * rayMoon)

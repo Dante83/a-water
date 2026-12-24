@@ -6,7 +6,7 @@ A-Restless-Ocean（原名 *a-water*）是一个即插即用的**程序化海洋*
 
 > **警告：** 这是一个高负载的实时渲染器，需要性能较强的桌面 GPU。它不适用于手机。
 
-**GPU 要求：** 你的浏览器必须报告至少 32 个纹理单元（`MAX_TEXTURE_IMAGE_UNITS`）。WebGL2 仅保证 16 个，在只有 16 个单元的设备上，场景的部分内容将无法绘制。你可以在 [webglreport.com](https://webglreport.com/?v=2) 的 "Max Texture Image Units" 下查看你的设备。
+**GPU 要求：** 海洋需要 16 个纹理单元（`MAX_TEXTURE_IMAGE_UNITS`），这正是 WebGL2 保证的数量，也是 Windows 上浏览器提供的上限。[a-faraway-land](https://github.com/Dante83/a-faraway-land) 仍需要 32 个：使用它的场景在只有 16 个单元的设备上，部分内容将无法绘制。你可以在 [webglreport.com](https://webglreport.com/?v=2) 的 "Max Texture Image Units" 下查看你的设备。
 
 ## 与其他库协同工作
 

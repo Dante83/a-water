@@ -186,8 +186,10 @@ ARestlessOcean.Passes.TerrainOrthoPass.prototype.init = function(){
   this.scene.add(this.exclusionCamera);
 
   //The packed copy the water samples (see the header). Linear for the foam pair; the
-  //exclusion pair is read with texelFetch, which is nearest whatever this says.
-  this.packedRenderTarget = new THREE.WebGLRenderTarget(1024, 1024, {
+  //exclusion pair is read with texelFetch, which is nearest whatever this says. It is layer 0 of
+  //an array: PackedMapsPass (packed-maps-pass.js) puts the falls' shadow in layer 1.
+  this.packedRenderTarget = ARestlessOcean.createArrayRenderTarget(1024, 1024, 2, {
+    format: THREE.RGBAFormat,
     type: THREE.FloatType,
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
@@ -427,7 +429,7 @@ ARestlessOcean.Passes.TerrainOrthoPass.prototype.tick = function(ctx){
     this._staleFrames = 0;
     this._everRendered = true;
     //Refresh the water's packed copy of both, now that either changed.
-    renderer.setRenderTarget(this.packedRenderTarget);
+    renderer.setRenderTarget(this.packedRenderTarget, 0);
     renderer.render(this._packScene, this._packCamera);
     renderer.setRenderTarget(currentRenderTarget);
   }

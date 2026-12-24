@@ -477,7 +477,10 @@ ARestlessOcean.DynamicWaves.GLSL = (function(){
     '//── DynamicWaves (spliced from dynamic-waves-pass.js — edit it THERE) ──',
     DW.FALL_RINGS_GLSL,
     'uniform float dynamicWavesEnabled;',
+    ARestlessOcean.WATER_MAP_GLSL || '',
+    '#ifndef ARO_PACKED_MAPS',
     'uniform sampler2D dynamicWavesMap;',
+    '#endif',
     'uniform vec2 dynamicWavesCenter;',
     'uniform float dynamicWavesHalfWidth;',
     'uniform float dynamicWavesCell;',
@@ -490,7 +493,7 @@ ARestlessOcean.DynamicWaves.GLSL = (function(){
     '  float m = max(abs(d.x), abs(d.y));',
     '  if(m >= 1.0) return 0.0;',
     '  float edge = 1.0 - smoothstep(' + DW.EDGE_FADE_START.toFixed(6) + ', 1.0, m);',
-    '  return edge * dynamicWavesScale * texture2D(dynamicWavesMap, d * 0.5 + 0.5).r;',
+    '  return edge * dynamicWavesScale * aroMap(dynamicWavesMap, d * 0.5 + 0.5).r;',
     '}',
     //Central differences one cell apart: the fragment has no varyings to spare.
     'vec2 dwFieldSlopeAt(vec2 xz){',
@@ -529,7 +532,7 @@ ARestlessOcean.DynamicWaves.GLSL = (function(){
     '  float m = max(abs(d.x), abs(d.y));',
     '  if(m >= 1.0) return 0.0;',
     '  float edge = 1.0 - smoothstep(' + DW.EDGE_FADE_START.toFixed(6) + ', 1.0, m);',
-    '  return edge * clamp(texture2D(dynamicWavesMap, d * 0.5 + 0.5).b, 0.0, 1.0);',
+    '  return edge * clamp(aroMap(dynamicWavesMap, d * 0.5 + 0.5).b, 0.0, 1.0);',
     '}',
     //What the consumers call: the simulated field plus the waterfalls' rings.
     'vec2 dynamicWavesSlopeAt(vec2 xz){ return dwFieldSlopeAt(xz) + fallRingsSlopeAt(xz); }',

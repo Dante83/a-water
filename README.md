@@ -14,7 +14,7 @@ for matching sky, sun and atmosphere, or runs standalone.
 > **Warning:** this is a heavy real-time renderer — it expects a reasonably powerful
 > desktop GPU. It is not intended for mobile phones.
 
-**GPU requirement:** your browser must report at least 32 texture units (`MAX_TEXTURE_IMAGE_UNITS`). WebGL2 only guarantees 16, and on a 16-unit device parts of the scene will not draw. You can check yours at [webglreport.com](https://webglreport.com/?v=2) under "Max Texture Image Units".
+**GPU requirement:** the ocean needs 16 texture units (`MAX_TEXTURE_IMAGE_UNITS`), the number WebGL2 guarantees and all that browsers on Windows offer. [a-faraway-land](https://github.com/Dante83/a-faraway-land) still needs 32: in a scene that uses it, parts will not draw on a 16-unit device. You can check yours at [webglreport.com](https://webglreport.com/?v=2) under "Max Texture Image Units".
 
 ## Working with other libraries
 
