@@ -45,15 +45,15 @@ A-Restless-Ocean (ранее *a-water*) — это готовый к подкл�
 
 ## Установка
 
-Скопируйте `dist/a-restless-ocean.v0.3.0.min.js` в свой проект, а содержимое папки `assets/` — в `image-dir/a-water-assets/`. Это текстуры пены и карта каустики — они должны быть доступны по пути `./image-dir/a-water-assets/` относительно вашего HTML-файла, либо вы можете указать другой путь через `<ocean-assets-dir>` (см. [Ресурсы](#assets)).
+Скопируйте `dist/a-restless-ocean.v0.3.1.min.js` в свой проект, а содержимое папки `assets/` — в `image-dir/a-water-assets/`. Это текстуры пены и карта каустики — они должны быть доступны по пути `./image-dir/a-water-assets/` относительно вашего HTML-файла, либо вы можете указать другой путь через `<ocean-assets-dir>` (см. [Ресурсы](#assets)).
 
-Сборка из исходников: версия хранится в `src/python/version.txt` (просто `0.3.0`). Измените её и запустите `python3 src/python/make-combined.py`. Скрипт создаст версионированные `.js`/`.min.js`, перезапишет стабильные копии `.master.js`/`.master.min.js` и удалит файлы предыдущей версии из `dist/`.
+Сборка из исходников: версия хранится в `src/python/version.txt` (просто `0.3.1`). Измените её и запустите `python3 src/python/make-combined.py`. Скрипт создаст версионированные `.js`/`.min.js`, перезапишет стабильные копии `.master.js`/`.master.min.js` и удалит файлы предыдущей версии из `dist/`.
 
 **Автономно (без неба):**
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 **С [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — настоятельно рекомендуется;
@@ -62,7 +62,7 @@ A-Restless-Ocean (ранее *a-water*) — это готовый к подкл�
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 ```html

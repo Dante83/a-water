@@ -34,15 +34,15 @@ A-Restless-Ocean(구 *a-water*)은 [A-Frame 웹 프레임워크](https://aframe.
 
 ## 설치
 
-`dist/a-restless-ocean.v0.3.0.min.js`를 프로젝트에 복사하고, `assets/` 폴더의 내용을 `image-dir/a-water-assets/`에 복사하세요. 이들은 거품 텍스처와 caustic 맵입니다. HTML 파일을 기준으로 `./image-dir/a-water-assets/`에서 접근할 수 있어야 하며, 다른 위치를 원한다면 `<ocean-assets-dir>`로 지정할 수 있습니다([에셋](#assets) 참고).
+`dist/a-restless-ocean.v0.3.1.min.js`를 프로젝트에 복사하고, `assets/` 폴더의 내용을 `image-dir/a-water-assets/`에 복사하세요. 이들은 거품 텍스처와 caustic 맵입니다. HTML 파일을 기준으로 `./image-dir/a-water-assets/`에서 접근할 수 있어야 하며, 다른 위치를 원한다면 `<ocean-assets-dir>`로 지정할 수 있습니다([에셋](#assets) 참고).
 
-소스에서 빌드하는 경우: 버전은 `src/python/version.txt`(내용은 `0.3.0`뿐)에 있습니다. 이 값을 수정한 뒤 `python3 src/python/make-combined.py`를 실행하세요. 그러면 버전이 붙은 `.js`/`.min.js`가 생성되고, 안정 버전인 `.master.js`/`.master.min.js` 복사본이 덮어쓰이며, `dist/`에서 이전 버전의 파일이 제거됩니다.
+소스에서 빌드하는 경우: 버전은 `src/python/version.txt`(내용은 `0.3.1`뿐)에 있습니다. 이 값을 수정한 뒤 `python3 src/python/make-combined.py`를 실행하세요. 그러면 버전이 붙은 `.js`/`.min.js`가 생성되고, 안정 버전인 `.master.js`/`.master.min.js` 복사본이 덮어쓰이며, `dist/`에서 이전 버전의 파일이 제거됩니다.
 
 **단독 실행(하늘 없음):**
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky)와 함께** — 강력히 권장합니다. [사전 요구 사항](#prerequisites)을 참고하세요. 바다보다 먼저 로드한 뒤 두 요소를 연결하세요:
@@ -50,7 +50,7 @@ A-Restless-Ocean(구 *a-water*)은 [A-Frame 웹 프레임워크](https://aframe.
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 ```html

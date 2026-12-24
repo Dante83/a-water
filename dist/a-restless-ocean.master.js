@@ -2457,7 +2457,15 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
 
     '//Sun shadow map receive. When sunShadowEnabled == 0 the sample function short-',
     '//circuits to 1.0 (unshadowed) so the whole feature is a no-op with no caster.',
+    '//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.',
+    '//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.',
+    '#ifdef SUN_SHADOW_COMPARE',
+    'uniform sampler2DShadow sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }',
+    '#else',
     'uniform sampler2D sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }',
+    '#endif',
     'uniform vec2 sunShadowMapSize;',
     'uniform float sunShadowRadius;',
     'uniform float sunShadowBias;',
@@ -2852,10 +2860,8 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     '//0.0 for fully shadowed. Fragments outside the shadow frustum read as lit so',
     "//the map's edge doesn't produce a hard shadow seam across open ocean.",
     '//',
-    '//On WebGL2 Three.js uses a depth-texture attachment for directional shadow',
-    '//maps, so sampling the red channel gives the normalized depth directly. The',
-    '//earlier RGBA-unpack variant was reading garbage on this pipeline, which is',
-    '//what caused the wave-shaped acne we saw over the rock mesh.',
+    "//Which of three.js's shadow textures holds the depth depends on its version and",
+    '//shadow type: see _sunShadowTexture in ocean-grid.js, and sunShadowTap above.',
     'float getSunShadow(vec4 shadowCoord){',
       'if(sunShadowEnabled == 0) return 1.0;',
       'vec3 sc = shadowCoord.xyz / shadowCoord.w;',
@@ -2880,8 +2886,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       'float shadow = 0.0;',
       'for(int x = -1; x <= 1; x++){',
         'for(int y = -1; y <= 1; y++){',
-          'float d = texture2D(sunShadowMap, sc.xy + vec2(float(x), float(y)) * texelSize).r;',
-          'shadow += refZ < d ? 1.0 : 0.0;',
+          'shadow += sunShadowTap(sc.xy + vec2(float(x), float(y)) * texelSize, refZ);',
         '}',
       '}',
       'shadow *= (1.0 / 9.0);',
@@ -6647,7 +6652,15 @@ ARestlessOcean.Materials.Ocean.splashMaterial = {
     'uniform float uWindBreakup;       //how hard rising wind shreds big drops into fine spray (0 = off)',
 
     "//Scene sun shadow receive (same map + params as the water shader's sunShadow*).",
-    'uniform sampler2D sunShadowMap;   //THREE directional-light depth shadow map',
+    '//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.',
+    '//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.',
+    '#ifdef SUN_SHADOW_COMPARE',
+    'uniform sampler2DShadow sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }',
+    '#else',
+    'uniform sampler2D sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }',
+    '#endif',
     'uniform vec2 sunShadowMapSize;    //shadow map resolution in texels',
     'uniform float sunShadowRadius;    //PCF tap spread (light.shadow.radius)',
     'uniform float sunShadowBias;      //depth bias (light.shadow.bias + console offset)',
@@ -6861,8 +6874,7 @@ ARestlessOcean.Materials.Ocean.splashMaterial = {
       'float shadow = 0.0;',
       'for(int x = -1; x <= 1; x++){',
         'for(int y = -1; y <= 1; y++){',
-          'float d = texture2D(sunShadowMap, sc.xy + vec2(float(x), float(y)) * texelSize).r;',
-          'shadow += refZ < d ? 1.0 : 0.0;',
+          'shadow += sunShadowTap(sc.xy + vec2(float(x), float(y)) * texelSize, refZ);',
         '}',
       '}',
       'shadow *= (1.0 / 9.0);',
@@ -7324,7 +7336,15 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     'uniform float foamHueKeep;   //shared with the creek: how much the bubbles keep their lit colour through the tone curve',
     'uniform float t;',
 
+    '//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.',
+    '//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.',
+    '#ifdef SUN_SHADOW_COMPARE',
+    'uniform sampler2DShadow sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }',
+    '#else',
     'uniform sampler2D sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }',
+    '#endif',
     'uniform vec2 sunShadowMapSize;',
     'uniform float sunShadowRadius;',
     'uniform float sunShadowBias;',
@@ -7986,8 +8006,7 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
       'float shadow = 0.0;',
       'for(int x = -1; x <= 1; x++){',
         'for(int y = -1; y <= 1; y++){',
-          'float d = texture2D(sunShadowMap, sc.xy + vec2(float(x), float(y)) * texelSize).r;',
-          'shadow += refZ < d ? 1.0 : 0.0;',
+          'shadow += sunShadowTap(sc.xy + vec2(float(x), float(y)) * texelSize, refZ);',
         '}',
       '}',
       'shadow *= (1.0 / 9.0);',
@@ -8752,7 +8771,15 @@ ARestlessOcean.Materials.Ocean.waterfallMistMaterial = {
     'uniform vec3 skyAmbientColor;',
     'uniform float t;',
 
+    '//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.',
+    '//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.',
+    '#ifdef SUN_SHADOW_COMPARE',
+    'uniform sampler2DShadow sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }',
+    '#else',
     'uniform sampler2D sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }',
+    '#endif',
     'uniform mat4 sunShadowMatrix;',
     'uniform vec2 sunShadowMapSize;',
     'uniform float sunShadowRadius;',
@@ -9070,10 +9097,10 @@ ARestlessOcean.Materials.Ocean.waterfallMistMaterial = {
       'float refZ = sc.z + sunShadowBias;',
       'vec2 ts = (1.0 / sunShadowMapSize) * sunShadowRadius;',
       'float s = 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2(-0.5, -0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2( 0.5, -0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2(-0.5,  0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2( 0.5,  0.5) * ts).r ? 1.0 : 0.0;',
+      's += sunShadowTap(sc.xy + vec2(-0.5, -0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2( 0.5, -0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2(-0.5,  0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2( 0.5,  0.5) * ts, refZ);',
       'return mix(1.0, 0.25 * s, smoothstep(0.0, 0.05, edge));',
     '}',
     "//...times the clouds overhead, which shade the falls' foot like the pool round it.",
@@ -9480,7 +9507,15 @@ ARestlessOcean.Materials.Ocean.waterfallSplashMaterial = {
     'uniform vec3 skyAmbientColor;',
     'uniform float t;',
 
+    '//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.',
+    '//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.',
+    '#ifdef SUN_SHADOW_COMPARE',
+    'uniform sampler2DShadow sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }',
+    '#else',
     'uniform sampler2D sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }',
+    '#endif',
     'uniform mat4 sunShadowMatrix;',
     'uniform vec2 sunShadowMapSize;',
     'uniform float sunShadowRadius;',
@@ -9744,10 +9779,10 @@ ARestlessOcean.Materials.Ocean.waterfallSplashMaterial = {
       'float refZ = sc.z + sunShadowBias;',
       'vec2 ts = (1.0 / sunShadowMapSize) * sunShadowRadius;',
       'float s = 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2(-0.5, -0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2( 0.5, -0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2(-0.5,  0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2( 0.5,  0.5) * ts).r ? 1.0 : 0.0;',
+      's += sunShadowTap(sc.xy + vec2(-0.5, -0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2( 0.5, -0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2(-0.5,  0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2( 0.5,  0.5) * ts, refZ);',
       'return mix(1.0, 0.25 * s, smoothstep(0.0, 0.05, edge));',
     '}',
     "//...times the clouds overhead, which shade the falls' foot like the pool round it.",
@@ -10567,7 +10602,15 @@ ARestlessOcean.Materials.Ocean.waterfallCloudMaterial = {
     'uniform vec3 skyAmbientColor;',
     'uniform float t;',
 
+    '//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.',
+    '//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.',
+    '#ifdef SUN_SHADOW_COMPARE',
+    'uniform sampler2DShadow sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }',
+    '#else',
     'uniform sampler2D sunShadowMap;',
+    'float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }',
+    '#endif',
     'uniform mat4 sunShadowMatrix;',
     'uniform vec2 sunShadowMapSize;',
     'uniform float sunShadowRadius;',
@@ -10729,10 +10772,10 @@ ARestlessOcean.Materials.Ocean.waterfallCloudMaterial = {
       'float refZ = sc.z + sunShadowBias;',
       'vec2 ts = (1.0 / sunShadowMapSize) * sunShadowRadius;',
       'float s = 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2(-0.5, -0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2( 0.5, -0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2(-0.5,  0.5) * ts).r ? 1.0 : 0.0;',
-      's += refZ < texture2D(sunShadowMap, sc.xy + vec2( 0.5,  0.5) * ts).r ? 1.0 : 0.0;',
+      's += sunShadowTap(sc.xy + vec2(-0.5, -0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2( 0.5, -0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2(-0.5,  0.5) * ts, refZ);',
+      's += sunShadowTap(sc.xy + vec2( 0.5,  0.5) * ts, refZ);',
       'return mix(1.0, 0.25 * s, smoothstep(0.0, 0.05, edge));',
     '}',
     '//...times the clouds overhead.',
@@ -11028,7 +11071,6 @@ ARestlessOcean.LUTlibraries.OceanHeightBandLibrary = function(parentOceanGrid){
   this.textureHeight = data.patch_data_size;
   this.N = data.number_of_octaves;
   this.renderer = renderer;
-  document.body.appendChild(renderer.domElement);
 
   //Wind and JONSWAP parameters (shared across cascades).
   //
@@ -31860,6 +31902,59 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     }
   };
 
+  //The texture that holds a light's shadow depth in .r. Three r182+ (A-Frame 1.8) keeps it in
+  //map.depthTexture; map.texture is then 8-bit 1 - depth. Two exceptions read map.texture: VSM,
+  //whose blur puts the mean depth there and overwrites depthTexture, and older versions of three,
+  //which have no depthTexture here.
+  this._sunShadowTexture = function(light){
+    const map = light.shadow.map;
+    if(self.renderer.shadowMap.type === THREE.VSMShadowMap) return map.texture;
+    return map.depthTexture || map.texture;
+  };
+
+  //Under PCF that depth texture has a compare function, so it can only be read through a
+  //sampler2DShadow; the other modes need a plain sampler2D. SUN_SHADOW_COMPARE picks the
+  //declaration in every shader that receives the sun shadow. three's own SHADOWMAP_TYPE_PCF
+  //will not do: our materials have lights: false, so three does not recompile them when a
+  //shadow light arrives after the first compile. Before the map exists we go by the renderer's
+  //mode, which saves compiling the water twice.
+  //The texture is set here too, so that it always matches the sampler: WebGL drops the whole
+  //draw when it does not. With no map a sampler2DShadow gets our own 1x1 depth texture,
+  //because three never uploads the one it substitutes for null. (sunShadowEnabled is 0 then.)
+  let noSunShadowTexture = null;
+  function setSunShadowSampler(material, texture, compare){
+    if(!material) return;
+    material.uniforms.sunShadowMap.value = texture;
+    if((material.defines.SUN_SHADOW_COMPARE !== undefined) === compare) return;
+    if(compare) material.defines.SUN_SHADOW_COMPARE = '';
+    else delete material.defines.SUN_SHADOW_COMPARE;
+    material.needsUpdate = true;
+  }
+  this._syncSunShadowSampler = function(){
+    const light = self.directionalLights[0];
+    const type = self.renderer.shadowMap.type;
+    let texture = null, compare = type !== THREE.BasicShadowMap && type !== THREE.VSMShadowMap;
+    if(light && light.castShadow && light.shadow && light.shadow.map){
+      texture = self._sunShadowTexture(light);
+      compare = !!texture.compareFunction;
+    }
+    else if(compare){
+      if(!noSunShadowTexture){
+        noSunShadowTexture = new THREE.DepthTexture(1, 1);
+        noSunShadowTexture.compareFunction = THREE.LessEqualCompare;
+        noSunShadowTexture.needsUpdate = true;
+      }
+      texture = noSunShadowTexture;
+    }
+    self.forEachOceanMesh(function(mesh){ setSunShadowSampler(mesh.material, texture, compare); });
+    [self.waterfallSheetPass, self.waterfallMistPass, self.waterfallSplashPass,
+      self.waterfallCloudPass, self.oceanSplash].forEach(function(owner){
+      if(!owner) return;
+      setSunShadowSampler(owner.material, texture, compare);
+      setSunShadowSampler(owner.mistMaterial, texture, compare);
+    });
+  };
+
   //Diagnostic toggles — flip the scene-wide sun shadow or the ocean-only
   //CSM on/off across every water tile so we can isolate which one is
   //producing a given visible shadow. Call as setSunShadowEnabled(0) etc.
@@ -33273,6 +33368,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     //Phase 4: the square the flowing surface covers this frame, or null.
     const flowHandoffState = self._flowHandoffState = self.flowHandoffState();
 
+    self._syncSunShadowSampler();
     const worldLightingUniforms = self.worldLighting ? self.worldLighting.uniforms : null;
     for(let i = 0, numKeys = oceanGridInstanceKeys.length; i < numKeys; ++i){
       const uniformsRef = oceanPatchGeometryInstances[oceanGridInstanceKeys[i]].material.uniforms;
@@ -33415,7 +33511,6 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
           //auto-detect, so toggling from devtools actually disables the
           //sampler instead of being clobbered next frame.
           uniformsRef.sunShadowEnabled.value = self._sunShadowOverride === false ? 0 : 1;
-          uniformsRef.sunShadowMap.value = mainLight.shadow.map.texture;
           uniformsRef.sunShadowMatrix.value.copy(mainLight.shadow.matrix);
           uniformsRef.sunShadowMapSize.value.set(mainLight.shadow.mapSize.x, mainLight.shadow.mapSize.y);
           uniformsRef.sunShadowRadius.value = mainLight.shadow.radius;
@@ -33644,7 +33739,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       const _sLight = self.brightestDirectionalLight;
       if(_sLight && _sLight.castShadow && _sLight.shadow && _sLight.shadow.map){
         _shEnabled = (self._sunShadowOverride === false) ? 0 : 1;
-        _shMap = _sLight.shadow.map.texture;
+        _shMap = self._sunShadowTexture(_sLight);
         _shMatrix = _sLight.shadow.matrix;
         _shW = _sLight.shadow.mapSize.x; _shH = _sLight.shadow.mapSize.y;
         _shRadius = _sLight.shadow.radius;

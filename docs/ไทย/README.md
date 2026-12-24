@@ -44,17 +44,17 @@ A-Restless-Ocean (เดิมชื่อ *a-water*) คือ **มหาส�
 
 ## การติดตั้ง
 
-คัดลอก `dist/a-restless-ocean.v0.3.0.min.js` เข้าโปรเจกต์ของคุณ และคัดลอกเนื้อหาของโฟลเดอร์
+คัดลอก `dist/a-restless-ocean.v0.3.1.min.js` เข้าโปรเจกต์ของคุณ และคัดลอกเนื้อหาของโฟลเดอร์
 `assets/` ไปยัง `image-dir/a-water-assets/` ซึ่งคือพื้นผิวโฟมและแผนที่ caustic — ต้องเข้าถึงได้ที่
 `./image-dir/a-water-assets/` เทียบกับไฟล์ HTML ของคุณ หรือจะชี้ไปที่อื่นด้วย `<ocean-assets-dir>` ก็ได้ (ดู [Assets](#assets))
 
-การสร้างจากซอร์ส: เวอร์ชันอยู่ที่ `src/python/version.txt` (เพียง `0.3.0`) แก้ไขมันแล้วรัน `python3 src/python/make-combined.py` คำสั่งนี้จะเขียนไฟล์ `.js`/`.min.js` ที่มีเวอร์ชัน เขียนทับสำเนาเสถียร `.master.js`/`.master.min.js` และลบไฟล์ของเวอร์ชันก่อนหน้าออกจาก `dist/`
+การสร้างจากซอร์ส: เวอร์ชันอยู่ที่ `src/python/version.txt` (เพียง `0.3.1`) แก้ไขมันแล้วรัน `python3 src/python/make-combined.py` คำสั่งนี้จะเขียนไฟล์ `.js`/`.min.js` ที่มีเวอร์ชัน เขียนทับสำเนาเสถียร `.master.js`/`.master.min.js` และลบไฟล์ของเวอร์ชันก่อนหน้าออกจาก `dist/`
 
 **Standalone (ไม่มีท้องฟ้า):**
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 **ร่วมกับ [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — แนะนำอย่างยิ่ง;
@@ -63,7 +63,7 @@ A-Restless-Ocean (เดิมชื่อ *a-water*) คือ **มหาส�
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 ```html

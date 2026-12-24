@@ -1,3 +1,9 @@
+**Version 0.3.1**
+
+* Fixed **sun shadows on the water** under A-Frame 1.8: a false shadow could cover the sea, and
+  the real ones were missing. The spray and waterfall shaders had the same fault.
+* Fixed the canvas being moved out of `<a-scene>`, which broke **embedded scenes**.
+
 **Version 0.3.0 — "the ocean meets the land"**
 
 * Added **multiple bodies of water**: ocean, lakes, rivers, creeks and falls now render

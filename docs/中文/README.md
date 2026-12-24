@@ -34,15 +34,15 @@ A-Restless-Ocean（原名 *a-water*）是一个即插即用的**程序化海洋*
 
 ## 安装
 
-将 `dist/a-restless-ocean.v0.3.0.min.js` 复制到你的项目中，并将 `assets/` 文件夹的内容复制到 `image-dir/a-water-assets/`。这些是泡沫纹理和焦散贴图，它们必须能通过相对于你 HTML 文件的 `./image-dir/a-water-assets/` 访问到；或者，你也可以使用 `<ocean-assets-dir>` 指向其他位置（参见 [资源](#assets)）。
+将 `dist/a-restless-ocean.v0.3.1.min.js` 复制到你的项目中，并将 `assets/` 文件夹的内容复制到 `image-dir/a-water-assets/`。这些是泡沫纹理和焦散贴图，它们必须能通过相对于你 HTML 文件的 `./image-dir/a-water-assets/` 访问到；或者，你也可以使用 `<ocean-assets-dir>` 指向其他位置（参见 [资源](#assets)）。
 
-从源码构建：版本号保存在 `src/python/version.txt` 中（内容仅为 `0.3.0`）。修改它并运行 `python3 src/python/make-combined.py`。该命令会生成带版本号的 `.js`/`.min.js`，覆盖稳定的 `.master.js`/`.master.min.js` 副本，并删除 `dist/` 中上一版本的文件。
+从源码构建：版本号保存在 `src/python/version.txt` 中（内容仅为 `0.3.1`）。修改它并运行 `python3 src/python/make-combined.py`。该命令会生成带版本号的 `.js`/`.min.js`，覆盖稳定的 `.master.js`/`.master.min.js` 副本，并删除 `dist/` 中上一版本的文件。
 
 **独立运行（无天空）：**
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 **配合 [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** —— 强烈推荐；参见 [前置条件](#prerequisites)。请先于海洋加载它，然后将二者连接起来：
@@ -50,7 +50,7 @@ A-Restless-Ocean（原名 *a-water*）是一个即插即用的**程序化海洋*
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 ```html

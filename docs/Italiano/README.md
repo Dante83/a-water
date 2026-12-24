@@ -46,18 +46,18 @@ subacquea coerente. Vedi [Integrazione con il cielo](#sky-integration).
 
 ## Installazione
 
-Copia `dist/a-restless-ocean.v0.3.0.min.js` nel tuo progetto, e copia il contenuto della
+Copia `dist/a-restless-ocean.v0.3.1.min.js` nel tuo progetto, e copia il contenuto della
 cartella `assets/` in `image-dir/a-water-assets/`. Si tratta delle texture della schiuma e della
 mappa delle caustiche — devono essere raggiungibili in `./image-dir/a-water-assets/` rispetto al
 tuo file HTML, oppure puoi indicare un altro percorso con `<ocean-assets-dir>` (vedi [Asset](#assets)).
 
-Compilazione dal sorgente: la versione si trova in `src/python/version.txt` (solo `0.3.0`). Modificala ed esegui `python3 src/python/make-combined.py`. Questo genera i file versionati `.js`/`.min.js`, sovrascrive le copie stabili `.master.js`/`.master.min.js` e rimuove da `dist/` i file della versione precedente.
+Compilazione dal sorgente: la versione si trova in `src/python/version.txt` (solo `0.3.1`). Modificala ed esegui `python3 src/python/make-combined.py`. Questo genera i file versionati `.js`/`.min.js`, sovrascrive le copie stabili `.master.js`/`.master.min.js` e rimuove da `dist/` i file della versione precedente.
 
 **Standalone (senza cielo):**
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 **Con [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — fortemente consigliato;
@@ -66,7 +66,7 @@ vedi [Prerequisiti](#prerequisites). Caricalo prima dell'oceano, poi collegali t
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 ```html

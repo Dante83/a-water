@@ -46,18 +46,18 @@ brouillard sous-marin assorti. Voir [Intégration du ciel](#sky-integration).
 
 ## Installation
 
-Copiez `dist/a-restless-ocean.v0.3.0.min.js` dans votre projet, et copiez le contenu du dossier
+Copiez `dist/a-restless-ocean.v0.3.1.min.js` dans votre projet, et copiez le contenu du dossier
 `assets/` dans `image-dir/a-water-assets/`. Il s'agit des textures d'écume et de la carte de caustiques : elles doivent
 être accessibles à `./image-dir/a-water-assets/` par rapport à votre fichier HTML, ou vous pouvez
 indiquer un autre emplacement avec `<ocean-assets-dir>` (voir [Ressources](#assets)).
 
-Compilation depuis les sources : la version se trouve dans `src/python/version.txt` (simplement `0.3.0`). Modifiez-le puis exécutez `python3 src/python/make-combined.py`. Cela génère les `.js`/`.min.js` versionnés, écrase les copies stables `.master.js`/`.master.min.js`, et supprime les fichiers de la version précédente dans `dist/`.
+Compilation depuis les sources : la version se trouve dans `src/python/version.txt` (simplement `0.3.1`). Modifiez-le puis exécutez `python3 src/python/make-combined.py`. Cela génère les `.js`/`.min.js` versionnés, écrase les copies stables `.master.js`/`.master.min.js`, et supprime les fichiers de la version précédente dans `dist/`.
 
 **Autonome (sans ciel) :**
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 **Avec [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — fortement recommandé ;
@@ -66,7 +66,7 @@ voir [Prérequis](#prerequisites). Chargez-le avant l'océan, puis reliez-les :
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 ```html

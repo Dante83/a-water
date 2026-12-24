@@ -34,15 +34,15 @@ A-Restless-Ocean (पहले *a-water*) [A-Frame Web Framework](https://aframe
 
 ## स्थापना
 
-`dist/a-restless-ocean.v0.3.0.min.js` को अपने प्रोजेक्ट में कॉपी करें, और `assets/` फ़ोल्डर की सामग्री को `image-dir/a-water-assets/` में कॉपी करें। ये झाग की टेक्सचर और कॉस्टिक मैप हैं — इन्हें आपकी HTML फ़ाइल के सापेक्ष `./image-dir/a-water-assets/` पर पहुंचा जा सकना चाहिए, या आप `<ocean-assets-dir>` से कहीं और इंगित कर सकते हैं (देखें: [Assets](#assets))।
+`dist/a-restless-ocean.v0.3.1.min.js` को अपने प्रोजेक्ट में कॉपी करें, और `assets/` फ़ोल्डर की सामग्री को `image-dir/a-water-assets/` में कॉपी करें। ये झाग की टेक्सचर और कॉस्टिक मैप हैं — इन्हें आपकी HTML फ़ाइल के सापेक्ष `./image-dir/a-water-assets/` पर पहुंचा जा सकना चाहिए, या आप `<ocean-assets-dir>` से कहीं और इंगित कर सकते हैं (देखें: [Assets](#assets))।
 
-स्रोत से निर्माण: संस्करण `src/python/version.txt` में रहता है (बस `0.3.0`)। उसे संपादित करें और `python3 src/python/make-combined.py` चलाएं। यह संस्करणित `.js`/`.min.js` लिखता है, स्थायी `.master.js`/`.master.min.js` प्रतियों को अधिलेखित करता है, और `dist/` से पिछले संस्करण की फ़ाइलें हटा देता है।
+स्रोत से निर्माण: संस्करण `src/python/version.txt` में रहता है (बस `0.3.1`)। उसे संपादित करें और `python3 src/python/make-combined.py` चलाएं। यह संस्करणित `.js`/`.min.js` लिखता है, स्थायी `.master.js`/`.master.min.js` प्रतियों को अधिलेखित करता है, और `dist/` से पिछले संस्करण की फ़ाइलें हटा देता है।
 
 **स्टैंडअलोन (बिना आकाश):**
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) के साथ** — जोरदार अनुशंसित; देखें: [Prerequisites](#prerequisites)। महासागर से पहले इसे लोड करें, फिर उन्हें जोड़ें:
@@ -50,7 +50,7 @@ A-Restless-Ocean (पहले *a-water*) [A-Frame Web Framework](https://aframe
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 ```html

@@ -45,18 +45,18 @@ sương mù dưới nước khớp với bầu trời. Xem [Tích hợp bầu tr
 
 ## Cài đặt
 
-Sao chép `dist/a-restless-ocean.v0.3.0.min.js` vào dự án, và sao chép nội dung thư mục
+Sao chép `dist/a-restless-ocean.v0.3.1.min.js` vào dự án, và sao chép nội dung thư mục
 `assets/` vào `image-dir/a-water-assets/`. Đây là các texture bọt và bản đồ caustic — chúng phải
 truy cập được tại `./image-dir/a-water-assets/` tương đối với file HTML của bạn, hoặc bạn có thể
 trỏ đến nơi khác bằng `<ocean-assets-dir>` (xem [Tài nguyên](#assets)).
 
-Biên dịch từ mã nguồn: phiên bản nằm trong `src/python/version.txt` (chỉ có `0.3.0`). Sửa nó rồi chạy `python3 src/python/make-combined.py`. Lệnh này sẽ ghi các file `.js`/`.min.js` có phiên bản, ghi đè các bản sao ổn định `.master.js`/`.master.min.js`, và xóa các file của phiên bản trước khỏi `dist/`.
+Biên dịch từ mã nguồn: phiên bản nằm trong `src/python/version.txt` (chỉ có `0.3.1`). Sửa nó rồi chạy `python3 src/python/make-combined.py`. Lệnh này sẽ ghi các file `.js`/`.min.js` có phiên bản, ghi đè các bản sao ổn định `.master.js`/`.master.min.js`, và xóa các file của phiên bản trước khỏi `dist/`.
 
 **Độc lập (không có bầu trời):**
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 **Với [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — rất được khuyến nghị;
@@ -65,7 +65,7 @@ xem [Yêu cầu tiên quyết](#prerequisites). Tải nó trước đại dươn
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.0.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
 ```
 
 ```html
