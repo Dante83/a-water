@@ -311,7 +311,15 @@ uniform vec3 brightestDirectionalLightDirection;
 
 //Sun shadow map receive. When sunShadowEnabled == 0 the sample function short-
 //circuits to 1.0 (unshadowed) so the whole feature is a no-op with no caster.
+//Under PCF shadows three gives the depth a compare function, which needs a sampler2DShadow.
+//ocean-grid.js sets the define (_syncSunShadowSampler). 1 = lit.
+#ifdef SUN_SHADOW_COMPARE
+uniform sampler2DShadow sunShadowMap;
+float sunShadowTap(vec2 uv, float refZ){ return texture(sunShadowMap, vec3(uv, refZ)); }
+#else
 uniform sampler2D sunShadowMap;
+float sunShadowTap(vec2 uv, float refZ){ return refZ < texture2D(sunShadowMap, uv).r ? 1.0 : 0.0; }
+#endif
 uniform vec2 sunShadowMapSize;
 uniform float sunShadowRadius;
 uniform float sunShadowBias;
@@ -706,10 +714,8 @@ float refractionLinearDepthAt(vec2 uv){
 //0.0 for fully shadowed. Fragments outside the shadow frustum read as lit so
 //the map's edge doesn't produce a hard shadow seam across open ocean.
 //
-//On WebGL2 Three.js uses a depth-texture attachment for directional shadow
-//maps, so sampling the red channel gives the normalized depth directly. The
-//earlier RGBA-unpack variant was reading garbage on this pipeline, which is
-//what caused the wave-shaped acne we saw over the rock mesh.
+//Which of three.js's shadow textures holds the depth depends on its version and
+//shadow type: see _sunShadowTexture in ocean-grid.js, and sunShadowTap above.
 float getSunShadow(vec4 shadowCoord){
   if(sunShadowEnabled == 0) return 1.0;
   vec3 sc = shadowCoord.xyz / shadowCoord.w;
@@ -734,8 +740,7 @@ float getSunShadow(vec4 shadowCoord){
   float shadow = 0.0;
   for(int x = -1; x <= 1; x++){
     for(int y = -1; y <= 1; y++){
-      float d = texture2D(sunShadowMap, sc.xy + vec2(float(x), float(y)) * texelSize).r;
-      shadow += refZ < d ? 1.0 : 0.0;
+      shadow += sunShadowTap(sc.xy + vec2(float(x), float(y)) * texelSize, refZ);
     }
   }
   shadow *= (1.0 / 9.0);
