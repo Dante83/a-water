@@ -1274,6 +1274,11 @@ ARestlessOcean.spliceWorldLighting = function(src){
   return src.replace('//STARRY_WORLD_LIGHTING_INJECTION_POINT', function(){ return head + ARestlessOcean.STARRY_CLOUD_GLSL; });
 };
 
+//The packed maps (passes/packed-maps-pass.js) at their marker, in a vertex or a fragment shader.
+ARestlessOcean.splicePackedMaps = function(src){
+  return src.replace('//PACKED_MAPS_INJECTION_POINT', function(){ return ARestlessOcean.Passes.PackedMapsPass.GLSL; });
+};
+
 ARestlessOcean.spliceLandLight = function(src){
   const LL = ARestlessOcean.LandLight;
   const glsl = LL && LL.GLSL ? LL.GLSL : [
@@ -1285,7 +1290,9 @@ ARestlessOcean.spliceLandLight = function(src){
   //...and the falls' own shadow (passes/waterfall-shadow-pass.js), same marker, same stub rule.
   const WS = ARestlessOcean.Passes && ARestlessOcean.Passes.WaterfallShadowPass;
   const fall = WS && WS.GLSL ? WS.GLSL : 'float fallShadowAt(vec3 p){ return 1.0; }';
-  return src.replace('//LAND_LIGHT_INJECTION_POINT', function(){ return glsl + '\n' + fall; });
+  //...both of which read packed maps, so every shader that takes them takes those too.
+  return ARestlessOcean.splicePackedMaps(src)
+    .replace('//LAND_LIGHT_INJECTION_POINT', function(){ return glsl + '\n' + fall; });
 };
 
 ARestlessOcean.cloneUniforms = function(src){
@@ -1889,18 +1896,13 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       new THREE.Vector2(   2.83,   0.36) //C5    4m: 0.708L, 0.090L
     ]},
     waveHeightMultiplier: {type: 'f', value: 1.0},
+    //Most texture uniforms here are SOURCES: the shader does not declare them, PackedMapsPass copies
+    //them into the array textures it does sample (passes/packed-maps-pass.js).
     causticMap: {type: 't', value: null},
     causticIntensityMultiplier: {type: 'f', value: null},
     foamDiffuseMap: {type: 't', value: null},
-    //Not read by the water (its mask is foamDiffuseMap.a, packed in ocean-grid.js);
-    //kept because the waterfall sheet aliases this uniform from the creek material.
-    foamOpacityMap: {type: 't', value: null},
     foamNormalMap: {type: 't', value: null},
     foamStartLevel: {type: 'f', value: 0.0},
-    //TerrainOrthoPass's foam AND exclusion atlases in one texture (2026-10-09, texture-unit
-    //budget): .rg = the foam ortho's (world-Y, mask), .ba = the exclusion ortho's. They were
-    //foamRenderMap and exclusionMap. See terrain-ortho-pass.js, WHAT THE WATER ACTUALLY READS.
-    terrainOrthoMap: {type: 't', value: null},
     //Snapped XZ origin used when the foam/exclusion ortho cameras rendered
     //their atlas this frame. The shader MUST subtract this (not the player
     //cameraPosition) when computing atlas UVs, or the atlas pattern drifts
@@ -2146,6 +2148,10 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     let originalGLSL = [
     'precision highp float;',
 
+    "//The maps the water shares, packed into arrays (passes/packed-maps-pass.js): a packed map's name",
+    "//is its layer number, read with its group's function: aroMap, aroOrtho, aroGBuffer, aroDetail...",
+    '//PACKED_MAPS_INJECTION_POINT',
+
     'varying vec2 vWorldXZ;',
     'varying vec3 vPosition;',
     'varying vec3 vDisplacedPosition;',
@@ -2180,9 +2186,6 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     "//this shader's uniforms (baseHeightOffset etc.) — GLSL requires an identifier",
     '//to be declared before its first use in the same translation unit, and this',
     "//file's functions are defined near the top, above most of its uniform block.",
-    'uniform sampler2D waterFieldCascade0;',
-    'uniform sampler2D waterFieldCascade1;',
-    'uniform sampler2D waterFieldCascade2;',
     'uniform vec2 waterFieldCascadeCenter[3];',
     'uniform float waterFieldCascadeHalfWidth[3];',
 
@@ -2213,15 +2216,15 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     "//ES 1.00's constant-index-expression restriction on sampler arrays entirely.",
     'vec4 sampleWaterFieldCascade0(vec2 worldXZ){',
       'vec2 uv = (worldXZ - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;',
-      'return texture2D(waterFieldCascade0, uv);',
+      'return aroMap(waterFieldCascade0, uv);',
     '}',
     'vec4 sampleWaterFieldCascade1(vec2 worldXZ){',
       'vec2 uv = (worldXZ - waterFieldCascadeCenter[1]) / (2.0 * waterFieldCascadeHalfWidth[1]) + 0.5;',
-      'return texture2D(waterFieldCascade1, uv);',
+      'return aroMap(waterFieldCascade1, uv);',
     '}',
     'vec4 sampleWaterFieldCascade2(vec2 worldXZ){',
       'vec2 uv = (worldXZ - waterFieldCascadeCenter[2]) / (2.0 * waterFieldCascadeHalfWidth[2]) + 0.5;',
-      'return texture2D(waterFieldCascade2, uv);',
+      'return aroMap(waterFieldCascade2, uv);',
     '}',
 
     "//Mirrors water-vertex.glsl's waterFieldAt exactly — keep the two in sync.",
@@ -2295,13 +2298,12 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     '//        which that mask needs (see terrain-ortho-pass.js) and texelFetch gives whatever',
     '//        filter the texture carries. Same FloatType texels as the two atlases: bit-exact.',
     '//Was foamRenderMap (.ga) and exclusionMap (.ga).',
-    'uniform sampler2D terrainOrthoMap;',
     "//The exclusion atlas's (world-Y, mask) at an atlas uv in [0, 1], nearest texel, exactly as",
     '//the old NearestFilter + clamp-to-edge sampler picked it.',
     'vec2 exclusionHeightAt(vec2 uv){',
-      'ivec2 size = textureSize(terrainOrthoMap, 0);',
+      'ivec2 size = textureSize(aroOrthoMaps, 0).xy;',
       'ivec2 texel = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);',
-      'return texelFetch(terrainOrthoMap, texel, 0).ba;',
+      'return texelFetch(aroOrthoMaps, ivec3(texel, terrainOrthoMap), 0).ba;',
     '}',
     '//Snapped XZ origins of the foam/exclusion ortho cameras for this frame —',
     '//see template comment. Used in place of cameraPosition.xz when computing',
@@ -2310,8 +2312,6 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     'uniform vec2 exclusionCameraXZ;',
     '//Refraction G-buffer attachments — see water-shader-template.txt for the',
     "//layout. The MRT is allocated and populated in ocean-grid.js's refraction pass.",
-    'uniform sampler2D refractionColorTexture;   //attachment 0: linear albedo',
-    'uniform sampler2D gBufferNormal;            //attachment 1: world-space normal',
     'uniform sampler2D refractionDepthTexture;   //raw NDC depth (unprojection)',
     '//Attachment 2 (linear view-space depth) is NOT bound here any more (2026-10-09): it is the same',
     '//quantity as the depth attachment above, linearised, and its sampler was one of three that',
@@ -2349,7 +2349,6 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     'uniform float meteringSurveyValid;',
 
     '#if($caustics_enabled)',
-      'uniform sampler2D causticMap;',
       'uniform float causticIntensityMultiplier;',
     '#endif',
 
@@ -2357,14 +2356,11 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       '//Foam maps. The foam ortho (shore height) is terrainOrthoMap.rg, declared above.',
       '//RGB the foam colour (sRGB), A the foam mask (linear): packed at load by',
       '//ocean-grid.js to free a texture unit. There is no separate opacity map here.',
-      'uniform sampler2D foamDiffuseMap;',
-      'uniform sampler2D foamNormalMap;',
       'uniform float foamStartLevel;',
     '#endif',
     '#if($flowing_water)',
       "//Phase 4: FlowFoamPass's target — r foam coverage, gb flow (m/s), a energy —",
       '//and the square it covers (centre x, centre z, half-width; 0 = none).',
-      'uniform sampler2D flowFoamMap;',
       'uniform vec3 flowFoamWindow;',
       "//Phase 4 step 4: FlowSurfacePass's ripple profile buffer — r height, g slope along",
       '//the profile, each normalized to unit RMS slope over one FLOW_WAVE_PERIOD, and its',
@@ -2442,10 +2438,6 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     'uniform float bodyShadowFloor;',
     '//River plume (MouthPlumePass): r concentration, gb current (m/s), a front foam. Still variant',
     '//only (the flowing surface is the river itself).',
-    '#if($flowing_water)',
-    '#else',
-    'uniform sampler2D mouthPlumeMap;',
-    '#endif',
     'uniform vec2 mouthPlumeCenter;',
     'uniform float mouthPlumeHalfWidth;',
     'uniform float mouthPlumeEnabled;',
@@ -2491,13 +2483,15 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     '//visibility at the still level, G = water, 1 m texels around the camera. Sampled at a water',
     '//surface point it is the island or cliff shadow on the sea. Frame: (centre x, centre z,',
     '//half-width m, 0); half-width 0 = none, and the factor is 1.',
-    'uniform sampler2D landWaterLightMap;',
     'uniform vec4 landWaterLightFrame;',
-    'float landSunVisibilityRaw(vec2 xz, float lod){',
+    '//The bake arrives at the two mips the water reads (PackedMapsPass._packField): .rg landShadowLod for',
+    '//the surface, .ba no finer than mip 3 for the body.',
+    'float landSunVisibilityRaw(vec2 xz, bool body){',
       'if(landWaterLightFrame.z <= 0.0) return 1.0;',
       'vec2 uv = (xz - landWaterLightFrame.xy) / (2.0 * landWaterLightFrame.z) + 0.5;',
       'if(any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;',
-      'vec2 m = textureLod(landWaterLightMap, uv, lod).rg;',
+      'vec4 light = aroMap(landWaterLightMap, uv);',
+      'vec2 m = body ? light.ba : light.rg;',
       'return m.y > 0.01 ? clamp(m.x / m.y, 0.0, 1.0) : 1.0;',
     '}',
     "//Shore pass (2026-09-30, Dante's dark band along the waterline). The bake is taken at the",
@@ -2516,9 +2510,8 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     '//the hero map. landShadowEnabled 0 = off, for A/B.',
     'uniform float landShadowLod;',
     'uniform float landShadowEnabled;',
-    'float landSunVisibilityLod(vec2 xz, float lod){',
+    'float landSunVisibilityFor(vec2 xz, bool body){',
       'if(landWaterLightFrame.z <= 0.0 || landShadowEnabled < 0.5) return 1.0;',
-      'lod = max(lod, landShadowLod);',
       'float sd = waterFieldAt(xz).b;',
       'if(sd < LAND_VIS_SHORE_M){',
         'const float E = 2.0;',
@@ -2527,9 +2520,9 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         'float gl = length(g);',
         'if(gl > 0.001) xz += (g / gl) * min(LAND_VIS_SHORE_M - sd, 64.0);',
       '}',
-      'return landSunVisibilityRaw(xz, lod);',
+      'return landSunVisibilityRaw(xz, body);',
     '}',
-    'float landSunVisibilityAt(vec2 xz){ return landSunVisibilityLod(xz, 0.0); }',
+    'float landSunVisibilityAt(vec2 xz){ return landSunVisibilityFor(xz, false); }',
 
     "//The land's skyline and sky visibility (field/land-light.js, spliced by ocean-grid.js buildFragmentShader):",
     "//landLightVisibility(p, L), landSkyVisibility(xz). The foam's sky fill is occluded by the land round it.",
@@ -2693,7 +2686,6 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     'uniform float waterSurfaceY;',
     '//Underwater planar-reflection RT (the TIR mirror) + the world→UV texture',
     '//matrix that projects a ceiling fragment into that mirrored render.',
-    'uniform sampler2D underwaterReflectionTexture;',
     'uniform mat4 underwaterReflectionMatrix;',
     '//Above-water transmission RT — a separate submerged-frame render of the',
     '//FULLY-LIT scene (sky dome restored, real materials, atmospheric perspective,',
@@ -2702,7 +2694,6 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     '//of computeUnderwaterCeiling. The refraction G-buffer is unshaded raw',
     '//albedo with above-water content unfogged, useless for the upward view',
     '//through the surface; this target is the proper above-the-surface capture.',
-    'uniform sampler2D aboveWaterTransmissionTexture;',
 
     '//Fog variables',
     '#if(!$atmospheric_perspective_enabled)',
@@ -2745,9 +2736,6 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
 
     '#if($atmospheric_perspective_enabled)',
       'precision highp sampler3D;',
-      'uniform sampler2D atmosphereTransmittance;',
-      'uniform sampler3D atmosphereMieInscattering;',
-      'uniform sampler3D atmosphereRayleighInscattering;',
       'uniform vec3 atmSunPosition;',
       'uniform vec3 atmMoonPosition;',
       'uniform float atmSunHorizonFade;',
@@ -2771,7 +2759,6 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       '}',
     '#endif',
 
-    'uniform sampler2D blueNoiseTexture;',
     'uniform float blueNoiseTime;',
 
 
@@ -3220,9 +3207,8 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     '//same texels, same filter: nothing is lost. landReflA / landReflB take the 3x2 face-atlas uv',
     '//landReflAtlasUV returns; its half-texel clamp keeps the filter inside a face, and so inside',
     '//its half.',
-    'uniform sampler2D landReflAtlas;',
-    'vec4 landReflA(vec2 uv){ return texture2D(landReflAtlas, vec2(uv.x, uv.y * 0.5)); }',
-    'vec4 landReflB(vec2 uv){ return texture2D(landReflAtlas, vec2(uv.x, 0.5 + uv.y * 0.5)); }',
+    'vec4 landReflA(vec2 uv){ return aroMap(landReflAtlas, vec2(uv.x, uv.y * 0.5) * aroLandReflScale); }',
+    'vec4 landReflB(vec2 uv){ return aroMap(landReflAtlas, vec2(uv.x, 0.5 + uv.y * 0.5) * aroLandReflScale); }',
     'uniform vec3 landReflOrigin;',
     'uniform float landReflOn;',
     'const float LAND_REFL_FACE = 128.0;                        //LandReflectionPass.FACE',
@@ -3360,7 +3346,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       '//decorrelates the whole exponential ladder per pixel, turning the stripes',
       '//into fine stable grain. STATIC noise (no temporalOffset): there is no TAA',
       '//pass to resolve temporal shimmer, so the pattern must not change per frame.',
-      'float ssrJitter = texelFetch(blueNoiseTexture, ivec2(mod(gl_FragCoord.xy, 128.0)), 0).r;',
+      'float ssrJitter = aroMapFetch(blueNoiseTexture, ivec2(mod(gl_FragCoord.xy, 128.0))).r;',
       'float stepLen = 0.25 * (0.75 + 0.5 * ssrJitter);',
       'vec3 curPos = viewPos;',
       'vec3 prevPos = viewPos;',
@@ -3472,14 +3458,14 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
             '//below at the equivalent line correctly samples without a second decode',
             '//— this one used to do sRGBToLinear() here, which gamma-darkened the',
             '//reflection so lighthouse bricks read as near-black silhouettes.',
-            'vec3  hitAlbedo = texture2D(refractionColorTexture, hitUV).rgb;',
+            'vec3  hitAlbedo = aroGBuffer(refractionColorTexture, hitUV).rgb;',
             '//Apply approximate lighting at the hit point so the reflection matches',
             '//the lit appearance of the reflected geometry, not just raw albedo.',
             '//Lambertian sun diffuse (using gBufferNormal as the surface normal) +',
             "//skyAmbientColor as hemispheric fill. We don't have shadow info for",
             '//the hit point, so reflected-into-shadow regions will read slightly',
             '//overlit — acceptable trade for a cheap approximation.',
-            'vec3  hitNormal = normalize(texture2D(gBufferNormal, hitUV).rgb);',
+            'vec3  hitNormal = normalize(aroGBuffer(gBufferNormal, hitUV).rgb);',
             '//The march is in VIEW space: back to world along the same ray (a rotation keeps the distance).',
             'vec3  hitP      = worldPos + normalize(marchDir) * dot(0.5 * (lo + hi) - viewPos, viewReflect);',
             'vec3  hitColor  = reflectedSurfaceLight(hitAlbedo, hitNormal, hitP);',
@@ -3749,8 +3735,8 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         'float tModified = (t / 8.0);',
         'vec2 uv1 = uv + vec2(0.8, 0.1) * tModified;',
         'vec2 uv2 = uv - vec2(0.2, 0.7) * tModified;',
-        'float aSample1 = texture(causticMap, uv1).r;',
-        'float aSample2 = texture(causticMap, uv2).g;',
+        'float aSample1 = aroDetail(causticMap, uv1).r;',
+        'float aSample2 = aroDetail(causticMap, uv2).g;',
         'return min(aSample1, aSample2);',
       '}',
 
@@ -3821,8 +3807,8 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         '//applyAtmosphericPerspective keeps fade cubed (the fog convention).',
         'float zSun = parameterizationOfCosOfSourceZenithToZ(max(atmSunPosition.y, 0.0));',
         'vec3 uv3Sun = vec3(xParam, yHeight, zSun);',
-        'vec3 mieSun = texture(atmosphereMieInscattering, uv3Sun).rgb;',
-        'vec3 raySun = texture(atmosphereRayleighInscattering, uv3Sun).rgb;',
+        'vec3 mieSun = aroScatter(atmosphereMieInscattering, uv3Sun).rgb;',
+        'vec3 raySun = aroScatter(atmosphereRayleighInscattering, uv3Sun).rgb;',
         'float cosViewSun = dot(skyDir, atmSunPosition);',
         'vec3 skySun = (atmSunHorizonFade * atmSunHorizonFade) * atmScatteringSunIntensity',
                     '* (miePhaseFunction(cosViewSun) * mieSun + rayleighPhaseFunction(cosViewSun) * raySun);',
@@ -3830,15 +3816,15 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         '//Moon inscatter',
         'float zMoon = parameterizationOfCosOfSourceZenithToZ(max(atmMoonPosition.y, 0.0));',
         'vec3 uv3Moon = vec3(xParam, yHeight, zMoon);',
-        'vec3 mieMoon = texture(atmosphereMieInscattering, uv3Moon).rgb;',
-        'vec3 rayMoon = texture(atmosphereRayleighInscattering, uv3Moon).rgb;',
+        'vec3 mieMoon = aroScatter(atmosphereMieInscattering, uv3Moon).rgb;',
+        'vec3 rayMoon = aroScatter(atmosphereRayleighInscattering, uv3Moon).rgb;',
         'float cosViewMoon = dot(skyDir, atmMoonPosition);',
         'vec3 skyMoon = (atmMoonHorizonFade * atmMoonHorizonFade) * atmScatteringMoonIntensity * atmMoonLightColor',
                      '* (miePhaseFunction(cosViewMoon) * mieMoon + rayleighPhaseFunction(cosViewMoon) * rayMoon);',
 
         "//Base sky ambient — matches a-starry-sky's own atmosphere pass main() (not linearAtmosphericPass).",
         '//Small bluish floor that fades with altitude/horizon via the 2D transmittance LUT.',
-        'vec3 transmittanceFade = texture(atmosphereTransmittance, vec2(xParam, yHeight)).rgb;',
+        'vec3 transmittanceFade = aroMap(atmosphereTransmittance, vec2(xParam, yHeight)).rgb;',
         'vec3 baseSkyLighting = 0.25 * vec3(2E-3, 3.5E-3, 9E-3) * transmittanceFade;',
 
         'return skySun + skyMoon + baseSkyLighting;',
@@ -3869,8 +3855,8 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         '//Sun inscattering from 3D LUTs',
         'float zSun = parameterizationOfCosOfSourceZenithToZ(max(atmSunPosition.y, 0.0));',
         'vec3 uv3Sun = vec3(xParam, yHeight, zSun);',
-        'vec3 mieSun = texture(atmosphereMieInscattering, uv3Sun).rgb;',
-        'vec3 raySun = texture(atmosphereRayleighInscattering, uv3Sun).rgb;',
+        'vec3 mieSun = aroScatter(atmosphereMieInscattering, uv3Sun).rgb;',
+        'vec3 raySun = aroScatter(atmosphereRayleighInscattering, uv3Sun).rgb;',
         'float cosViewSun = dot(viewDir, atmSunPosition);',
         'vec3 fogSun = pow(atmSunHorizonFade, 3.0) * atmScatteringSunIntensity',
                     '* (miePhaseFunction(cosViewSun) * mieSun + rayleighPhaseFunction(cosViewSun) * raySun)',
@@ -3879,8 +3865,8 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         '//Moon inscattering from 3D LUTs',
         'float zMoon = parameterizationOfCosOfSourceZenithToZ(max(atmMoonPosition.y, 0.0));',
         'vec3 uv3Moon = vec3(xParam, yHeight, zMoon);',
-        'vec3 mieMoon = texture(atmosphereMieInscattering, uv3Moon).rgb;',
-        'vec3 rayMoon = texture(atmosphereRayleighInscattering, uv3Moon).rgb;',
+        'vec3 mieMoon = aroScatter(atmosphereMieInscattering, uv3Moon).rgb;',
+        'vec3 rayMoon = aroScatter(atmosphereRayleighInscattering, uv3Moon).rgb;',
         'float cosViewMoon = dot(viewDir, atmMoonPosition);',
         'vec3 fogMoon = pow(atmMoonHorizonFade, 3.0) * atmScatteringMoonIntensity * atmMoonLightColor',
                      '* (miePhaseFunction(cosViewMoon) * mieMoon + rayleighPhaseFunction(cosViewMoon) * rayMoon)',
@@ -3971,7 +3957,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
           '}',
         '}',
         'refrUV = clamp(refrUV, vec2(0.001), vec2(0.999));',
-        'vec3 transmitted = texture2D(aboveWaterTransmissionTexture, refrUV).rgb;',
+        'vec3 transmitted = aroUnderwater(aboveWaterTransmissionTexture, refrUV).rgb;',
 
         '//REFLECTION (total internal reflection — Fresnel reflectance climbs to',
         '//1.0 past the critical angle). Planar mirror: underwater scene rendered',
@@ -3981,8 +3967,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         'vec4 reflProj = underwaterReflectionMatrix * vec4(worldPos, 1.0);',
         'vec2 reflUV = reflProj.xy / max(reflProj.w, 0.0001);',
         'reflUV += n.xz * UNDERWATER_REFLECTION_DISTORTION;',
-        'vec3 reflected = texture2D(underwaterReflectionTexture,',
-                                   'clamp(reflUV, vec2(0.001), vec2(0.999))).rgb;',
+        'vec3 reflected = aroUnderwater(underwaterReflectionTexture, clamp(reflUV, vec2(0.001), vec2(0.999))).rgb;',
 
         'vec3 ceiling = mix(transmitted, reflected, reflectance);',
         '//Foam is a near-opaque scattering layer — bright mottling on the ceiling.',
@@ -4510,7 +4495,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         'float ffEdge = max(ffOffset.x, ffOffset.y);',
         'flowFoamInside = 1.0 - smoothstep(0.9 * flowFoamWindow.z, flowFoamWindow.z, ffEdge);',
         'if(flowFoamInside > 0.0){',
-          'flowFoamSample = texture2D(flowFoamMap, (vWorldXZ - flowFoamWindow.xy) / (2.0 * flowFoamWindow.z) + 0.5);',
+          'flowFoamSample = aroMap(flowFoamMap, (vWorldXZ - flowFoamWindow.xy) / (2.0 * flowFoamWindow.z) + 0.5);',
         '}',
       '}',
       'vec2 flowVelocity = flowFoamSample.gb * flowFoamInside;',
@@ -4679,7 +4664,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       '#else',
       'if(mouthPlumeEnabled > 0.5){',
         'vec2 plumeUV = (vWorldXZ - mouthPlumeCenter) / (2.0 * mouthPlumeHalfWidth) + 0.5;',
-        'if(all(greaterThan(plumeUV, vec2(0.0))) && all(lessThan(plumeUV, vec2(1.0)))) plumeSample = texture2D(mouthPlumeMap, plumeUV);',
+        'if(all(greaterThan(plumeUV, vec2(0.0))) && all(lessThan(plumeUV, vec2(1.0)))) plumeSample = aroMap(mouthPlumeMap, plumeUV);',
       '}',
       '#endif',
       "//── Phase 3b: the shore's reflected wave (ShoreReflection) ───────────────",
@@ -4861,7 +4846,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         'vec2 foamPosition = 0.5 * (((worldPosition.xz - foamCameraXZ) / vec2(FOAM_ORTHO_HALF_WIDTH)) + 1.0);',
         'foamPosition = vec2(foamPosition.x, 1.0 - foamPosition.y);',
         'if(shoreBreakerEnabled < 0.5 && foamPosition.x < 1.0 && foamPosition.x > 0.0 && foamPosition.y < 1.0 && foamPosition.y > 0.0){',
-          'vec2 foamHeightData = texture2D(terrainOrthoMap, foamPosition).rg;',
+          'vec2 foamHeightData = aroOrtho(terrainOrthoMap, foamPosition).rg;',
           'if((foamHeightData.y > 0.5)){',
             '//Shore-zone foam: gated by wave action, not a static shallow-water belt.',
             '//shoreProximity is 1 right at terrain (water within ~0.5m above the',
@@ -4986,7 +4971,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       '//G-buffer attachment 0 stores LINEAR albedo (sRGB-encoded source textures',
       '//are decoded inside the G-buffer fragment shader before write), so sample',
       '//directly here — no second decode.',
-      'vec3 refractedLight = texture2D(refractionColorTexture, refractedUV).rgb;',
+      'vec3 refractedLight = aroGBuffer(refractionColorTexture, refractedUV).rgb;',
 
       '//Reconstruct world-space position from refraction depth',
       'vec4 clipPos = vec4(refractedUV * 2.0 - 1.0, refractionDepthRaw * 2.0 - 1.0, 1.0);',
@@ -5206,7 +5191,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       '//visualise it independently of the dim multiplicative chain.',
       'vec3 dbgCausticSample = vec3(0.0);',
       'if(hasUnderwaterGeom){',
-        'vec3 seabedNormal = normalize(texture2D(gBufferNormal, refractedUV).rgb);',
+        'vec3 seabedNormal = normalize(aroGBuffer(gBufferNormal, refractedUV).rgb);',
 
         '//Snell refraction at the flat water surface (n_air/n_water = 1/1.33).',
         'vec3 sunDirInWater = refract(brightestDirectionalLightDirection, vec3(0.0, 1.0, 0.0), 1.0 / 1.33);',
@@ -5362,7 +5347,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         '//blend below — short column ⇒ transmittance ≈ 1 ⇒ pass-through; long',
         '//column (e.g. far shore behind a wide ocean stretch) ⇒ transmittance',
         '//→ 0 ⇒ inscatter dominates.',
-        'vec3 sampleNormal = normalize(texture2D(gBufferNormal, refractedUV).rgb);',
+        'vec3 sampleNormal = normalize(aroGBuffer(gBufferNormal, refractedUV).rgb);',
         'vec3 sunDirAir = -brightestDirectionalLightDirection;',
         'float NdotL_terrain = max(0.0, dot(sampleNormal, sunDirAir));',
         'float terrainShadowFactor = 1.0;',
@@ -5456,7 +5441,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
       '//The body reads the land field at mip 3 (8 m): the island and cliff shadows it is for,',
       "//without the small objects' 1 m blobs (pebbles, shells), which re-bake as the camera moves",
       '//and read as blurry dark spots popping on the water (Dante, 2026-09-30).',
-      'float bodySunVisible = sunShadowNoOceanScene * landSunVisibilityLod(vWorldPosition.xz, 3.0) * surfaceHeroShadow * fallShadowAt(vWorldPosition);',
+      'float bodySunVisible = sunShadowNoOceanScene * landSunVisibilityFor(vWorldPosition.xz, true) * surfaceHeroShadow * fallShadowAt(vWorldPosition);',
       '//The clouds go on top of the floor, not under it. The floor is the sideways glow from the',
       '//sunlit water round a small shadow; a cloud shadow is hundreds of metres across and has',
       '//no sunlit water round it. They dim the sky half of the body too -- the colour of open',
@@ -5679,11 +5664,11 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
         '//with the first to break up the repeating brick pattern (same trick as the large normal map).',
         '//foamLayerMix is 0.5 on the ocean (the plain average) and the two-phase',
         '//flow weight on flowing water.',
-        'vec4  foamTex       = mix(texture2D(foamDiffuseMap, foamTextureUV), texture2D(foamDiffuseMap, foamTextureUV2), foamLayerMix);',
+        'vec4  foamTex       = mix(aroDetail(foamDiffuseMap, foamTextureUV), aroDetail(foamDiffuseMap, foamTextureUV2), foamLayerMix);',
         'vec3  foamAlbedoTex = foamTex.rgb;',
         'float foamMask   = foamTex.a;',
         '//Blend packed normals in [0,1] space, then decode once',
-        'vec2  foamNMXZ   = 2.0 * mix(texture2D(foamNormalMap, foamTextureUV).xy, texture2D(foamNormalMap, foamTextureUV2).xy, foamLayerMix) - 1.0;',
+        'vec2  foamNMXZ   = 2.0 * mix(aroDetail(foamNormalMap, foamTextureUV).xy, aroDetail(foamNormalMap, foamTextureUV2).xy, foamLayerMix) - 1.0;',
         "//Shore pass (2026-09-30): the DARK RINGS round settling foam. Foam002's colour map",
         '//is near black (linear 0.03) between its bubbles by design, and its opacity map is',
         '//what hides those texels; 29% of the tile is such a gap. The old blend gave a gap',
@@ -5777,7 +5762,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
             'vec2 laceUVA = (laceBase - laceFlow * lacePhaseA * LACE_PERIOD) / 2.0;',
             'vec2 laceUVB = (vec2(-laceBase.y, laceBase.x) - vec2(-laceFlow.y, laceFlow.x) * lacePhaseB * LACE_PERIOD) / 3.0 + vec2(0.37, 0.61);',
             'float laceMix = abs(1.0 - 2.0 * lacePhaseA);',
-            'float laceMask = mix(texture2D(foamDiffuseMap, laceUVA).a, texture2D(foamDiffuseMap, laceUVB).a, laceMix);',
+            'float laceMask = mix(aroDetail(foamDiffuseMap, laceUVA).a, aroDetail(foamDiffuseMap, laceUVB).a, laceMix);',
             'float laceRank = pow(clamp(laceMask / 0.55, 0.0, 1.0), 0.8);',
             '//Round 5 (Dante: the swash "stops abruptly into the shoreline"): the lace ran at full',
             '//cover right to where the sheet meets the sand, so the sheet ended on a white line.',
@@ -5854,7 +5839,7 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
           '128.0 * fract(framePhase * goldenRatio),',
           '128.0 * fract(framePhase * goldenRatio * goldenRatio)',
         ');',
-        'gl_FragColor.rgb += (texelFetch(blueNoiseTexture, (ivec2(mod(gl_FragCoord.xy, 128.0)) + temporalOffset) % 128, 0).rgb - vec3(0.5)) / vec3(128.0);',
+        'gl_FragColor.rgb += (aroMapFetch(blueNoiseTexture, (ivec2(mod(gl_FragCoord.xy, 128.0)) + temporalOffset) % 128).rgb - vec3(0.5)) / vec3(128.0);',
       '}',
 
       '#if(!$atmospheric_perspective_enabled)',
@@ -5945,9 +5930,9 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     '//baked flat plane at baseHeightOffset was still what every vertex sat on,',
     '//so a lake at a different level never visibly raised.',
     'uniform float baseHeightOffset;',
-    'uniform sampler2D waterFieldCascade0;',
-    'uniform sampler2D waterFieldCascade1;',
-    'uniform sampler2D waterFieldCascade2;',
+    "//The maps the water shares, packed into arrays (passes/packed-maps-pass.js): a packed map's name",
+    "//is its layer number, read with its group's function: aroMap, aroOrtho, aroGBuffer, aroDetail...",
+    '//PACKED_MAPS_INJECTION_POINT',
     'uniform vec2 waterFieldCascadeCenter[3];',
     'uniform float waterFieldCascadeHalfWidth[3];',
 
@@ -5955,15 +5940,15 @@ ARestlessOcean.Materials.Ocean.waterMaterial = {
     '//Phase 2 header.',
     'vec4 sampleWaterFieldCascade0(vec2 worldXZ){',
       'vec2 uv = (worldXZ - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;',
-      'return texture2D(waterFieldCascade0, uv);',
+      'return aroMap(waterFieldCascade0, uv);',
     '}',
     'vec4 sampleWaterFieldCascade1(vec2 worldXZ){',
       'vec2 uv = (worldXZ - waterFieldCascadeCenter[1]) / (2.0 * waterFieldCascadeHalfWidth[1]) + 0.5;',
-      'return texture2D(waterFieldCascade1, uv);',
+      'return aroMap(waterFieldCascade1, uv);',
     '}',
     'vec4 sampleWaterFieldCascade2(vec2 worldXZ){',
       'vec2 uv = (worldXZ - waterFieldCascadeCenter[2]) / (2.0 * waterFieldCascadeHalfWidth[2]) + 0.5;',
-      'return texture2D(waterFieldCascade2, uv);',
+      'return aroMap(waterFieldCascade2, uv);',
     '}',
     "//Mirrors water-shader.glsl's waterFieldAt exactly (point-containment,",
     '//finest -> coarse, smoothstep crossfade at cascade boundaries). Keep the two',
@@ -7185,17 +7170,14 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     foamHueKeep: {value: 0.7},
     t: {value: 0.0},
     //The land's skyline and sky visibility (field/land-light.js LandLight.update, every frame): SHARED, aliased from the flowing material.
-    landHorizonTex: {value: null},
     landHorizonAtlas: {value: new THREE.Vector4(1, 1, 1, 1)},
     landHorizonFrame: {value: new THREE.Vector4(0, 0, 1, 1)},
     landHorizonParams: {value: new THREE.Vector2(24, 0.03)},
-    landGroundTex: {value: null},
     landGroundFrame: {value: new THREE.Vector4(0, 0, 1, 1)},
     landLightOn: {value: new THREE.Vector2(0, 0)},
     //SHARED: 1 = the sky irradiance gets the Lambert 1/PI (physical); 0 = the old PI x fill (oceanGrid.ambientPiFix).
     ambientPiFix: {value: 1.0},
     //The falls' shadow (passes/waterfall-shadow-pass.js writeUniforms): SHARED.
-    fallShadowMap: {value: null},
     fallShadowMatrix: {value: new THREE.Matrix4()},
     fallShadowParams: {value: new THREE.Vector2(0, 0.005)},
     sunShadowMap: {value: null},
@@ -7205,9 +7187,7 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     sunShadowBias: {value: 0.0},
     sunShadowEnabled: {value: 0},
     refractionLinearDepth: {value: null},
-    causticMap: {value: null},
     causticIntensityMultiplier: {value: 1.0},
-    waterFieldCascade0: {value: null},
     waterFieldCascadeCenter: {value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()]},
     waterFieldCascadeHalfWidth: {value: [256.0, 1024.0, 4096.0]},
     fallCorridorA: {value: Array.from({length: 48}, function(){ return new THREE.Vector4(); })},
@@ -7217,13 +7197,9 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     ssrViewMatrix: {value: new THREE.Matrix4()},
     ssrProjectionMatrix: {value: new THREE.Matrix4()},
     ssrMaxSteps: {value: 48.0},
-    blueNoiseTexture: {value: null},
     meteringSurveyTexture: {value: null},
     meteringSurveyValid: {value: 0.0},
     underwaterFactor: {value: 0.0},
-    atmosphereTransmittance: {value: null},
-    atmosphereMieInscattering: {value: null},
-    atmosphereRayleighInscattering: {value: null},
     atmSunPosition: {value: new THREE.Vector3(0.0, 1.0, 0.0)},
     atmMoonPosition: {value: new THREE.Vector3(0.0, -1.0, 0.0)},
     atmSunHorizonFade: {value: 1.0},
@@ -7233,16 +7209,12 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     atmMoonLightColor: {value: new THREE.Vector3(1.0, 1.0, 1.0)},
     atmCameraHeight: {value: 0.0},
     atmDistanceScale: {value: 1.0},
-    refractionColorTexture: {value: null},
-    gBufferNormal: {value: null},
     refractionDepthTexture: {value: null},
     inverseProjectionMatrix: {value: new THREE.Matrix4()},
     inverseViewMatrix: {value: new THREE.Matrix4()},
     screenResolution: {value: new THREE.Vector2(1920.0, 1080.0)},
-    foamOpacityMap: {value: null},
     flowWaveProfile: {value: null},
     flowRippleScale: {value: 1.0},
-    foamNormalMap: {value: null},
 
     //Scene fog. The material is fog:true, so three's refreshFogUniforms writes these
     //every frame there is a scene.fog (a-starry-sky always sets one) and throws on
@@ -7282,6 +7254,10 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
   fragmentShader: function(atmosphericPerspectiveEnabled, atmosphereFunctionsGLSL, causticsEnabled){
     const originalGLSL = [
     'precision highp float;',
+
+    "//The maps the water shares, packed into arrays (passes/packed-maps-pass.js): a packed map's name",
+    "//is its layer number, read with its group's function: aroMap, aroOrtho, aroGBuffer, aroDetail...",
+    '//PACKED_MAPS_INJECTION_POINT',
 
     '//Waterfall sheet fragment stage (Phase 6).',
     '//',
@@ -7351,8 +7327,6 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     'uniform int sunShadowEnabled;',
 
     'uniform sampler2D refractionLinearDepth;',
-    'uniform sampler2D refractionColorTexture;   //G-buffer 0: linear albedo',
-    'uniform sampler2D gBufferNormal;            //G-buffer 1: world normal',
     'uniform sampler2D refractionDepthTexture;   //raw NDC depth',
     'uniform mat4 sunShadowMatrix;',
     'uniform mat4 inverseProjectionMatrix;',
@@ -7363,18 +7337,15 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     'uniform mat4 ssrViewMatrix;',
     'uniform mat4 ssrProjectionMatrix;',
     'uniform float ssrMaxSteps;',
-    'uniform sampler2D blueNoiseTexture;',
     'uniform sampler2D meteringSurveyTexture;',
     'uniform float meteringSurveyValid;',
     'uniform float underwaterFactor;',
     "//The creek's seabed caustics (aliased; compiled in with $caustics_enabled, as the creek's are).",
     '#if($caustics_enabled)',
-      'uniform sampler2D causticMap;',
       'uniform float causticIntensityMultiplier;',
     '#endif',
     "//The creek's own visibility rules, evaluated here so the attached ends draw exactly where it",
     "//does not (aliased from the flowing material: its WaterField cascade 0 and ring 0's corridors).",
-    'uniform sampler2D waterFieldCascade0;',
     'uniform vec2 waterFieldCascadeCenter[3];',
     'uniform float waterFieldCascadeHalfWidth[3];',
     'const int FALL_CORRIDOR_MAX = 48;',
@@ -7382,12 +7353,10 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     'uniform vec4 fallCorridorB[FALL_CORRIDOR_MAX];',
     'uniform int fallCorridorCount;',
 
-    'uniform sampler2D foamOpacityMap;',
     "//The creek's ripple profile buffer (FlowSurfacePass) and its live knob: the lead-in's surface",
     "//IS the creek's, so it carries the creek's ripples.",
     'uniform sampler2D flowWaveProfile;',
     'uniform float flowRippleScale;',
-    'uniform sampler2D foamNormalMap;',
 
     'uniform float uGrainScale;       //metres per foam tile ACROSS the sheet (the creek uses 2 m)',
     'uniform float uGrainRate;        //foam tiles per second of flight ALONG it',
@@ -7422,9 +7391,6 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     '#endif',
     '#if($atmospheric_perspective_enabled)',
       'precision highp sampler3D;',
-      'uniform sampler2D atmosphereTransmittance;',
-      'uniform sampler3D atmosphereMieInscattering;',
-      'uniform sampler3D atmosphereRayleighInscattering;',
       'uniform vec3 atmSunPosition;',
       'uniform vec3 atmMoonPosition;',
       'uniform float atmSunHorizonFade;',
@@ -7524,8 +7490,8 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
         '//applyAtmosphericPerspective keeps fade cubed (the fog convention).',
         'float zSun = parameterizationOfCosOfSourceZenithToZ(max(atmSunPosition.y, 0.0));',
         'vec3 uv3Sun = vec3(xParam, yHeight, zSun);',
-        'vec3 mieSun = texture(atmosphereMieInscattering, uv3Sun).rgb;',
-        'vec3 raySun = texture(atmosphereRayleighInscattering, uv3Sun).rgb;',
+        'vec3 mieSun = aroScatter(atmosphereMieInscattering, uv3Sun).rgb;',
+        'vec3 raySun = aroScatter(atmosphereRayleighInscattering, uv3Sun).rgb;',
         'float cosViewSun = dot(skyDir, atmSunPosition);',
         'vec3 skySun = (atmSunHorizonFade * atmSunHorizonFade) * atmScatteringSunIntensity',
                     '* (miePhaseFunction(cosViewSun) * mieSun + rayleighPhaseFunction(cosViewSun) * raySun);',
@@ -7533,15 +7499,15 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
         '//Moon inscatter',
         'float zMoon = parameterizationOfCosOfSourceZenithToZ(max(atmMoonPosition.y, 0.0));',
         'vec3 uv3Moon = vec3(xParam, yHeight, zMoon);',
-        'vec3 mieMoon = texture(atmosphereMieInscattering, uv3Moon).rgb;',
-        'vec3 rayMoon = texture(atmosphereRayleighInscattering, uv3Moon).rgb;',
+        'vec3 mieMoon = aroScatter(atmosphereMieInscattering, uv3Moon).rgb;',
+        'vec3 rayMoon = aroScatter(atmosphereRayleighInscattering, uv3Moon).rgb;',
         'float cosViewMoon = dot(skyDir, atmMoonPosition);',
         'vec3 skyMoon = (atmMoonHorizonFade * atmMoonHorizonFade) * atmScatteringMoonIntensity * atmMoonLightColor',
                      '* (miePhaseFunction(cosViewMoon) * mieMoon + rayleighPhaseFunction(cosViewMoon) * rayMoon);',
 
         "//Base sky ambient — matches a-starry-sky's own atmosphere pass main() (not linearAtmosphericPass).",
         '//Small bluish floor that fades with altitude/horizon via the 2D transmittance LUT.',
-        'vec3 transmittanceFade = texture(atmosphereTransmittance, vec2(xParam, yHeight)).rgb;',
+        'vec3 transmittanceFade = aroMap(atmosphereTransmittance, vec2(xParam, yHeight)).rgb;',
         'vec3 baseSkyLighting = 0.25 * vec3(2E-3, 3.5E-3, 9E-3) * transmittanceFade;',
 
         'return skySun + skyMoon + baseSkyLighting;',
@@ -7572,8 +7538,8 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
         '//Sun inscattering from 3D LUTs',
         'float zSun = parameterizationOfCosOfSourceZenithToZ(max(atmSunPosition.y, 0.0));',
         'vec3 uv3Sun = vec3(xParam, yHeight, zSun);',
-        'vec3 mieSun = texture(atmosphereMieInscattering, uv3Sun).rgb;',
-        'vec3 raySun = texture(atmosphereRayleighInscattering, uv3Sun).rgb;',
+        'vec3 mieSun = aroScatter(atmosphereMieInscattering, uv3Sun).rgb;',
+        'vec3 raySun = aroScatter(atmosphereRayleighInscattering, uv3Sun).rgb;',
         'float cosViewSun = dot(viewDir, atmSunPosition);',
         'vec3 fogSun = pow(atmSunHorizonFade, 3.0) * atmScatteringSunIntensity',
                     '* (miePhaseFunction(cosViewSun) * mieSun + rayleighPhaseFunction(cosViewSun) * raySun)',
@@ -7582,8 +7548,8 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
         '//Moon inscattering from 3D LUTs',
         'float zMoon = parameterizationOfCosOfSourceZenithToZ(max(atmMoonPosition.y, 0.0));',
         'vec3 uv3Moon = vec3(xParam, yHeight, zMoon);',
-        'vec3 mieMoon = texture(atmosphereMieInscattering, uv3Moon).rgb;',
-        'vec3 rayMoon = texture(atmosphereRayleighInscattering, uv3Moon).rgb;',
+        'vec3 mieMoon = aroScatter(atmosphereMieInscattering, uv3Moon).rgb;',
+        'vec3 rayMoon = aroScatter(atmosphereRayleighInscattering, uv3Moon).rgb;',
         'float cosViewMoon = dot(viewDir, atmMoonPosition);',
         'vec3 fogMoon = pow(atmMoonHorizonFade, 3.0) * atmScatteringMoonIntensity * atmMoonLightColor',
                      '* (miePhaseFunction(cosViewMoon) * mieMoon + rayleighPhaseFunction(cosViewMoon) * rayMoon)',
@@ -7619,8 +7585,8 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
         'float tModified = (t / 8.0);',
         'vec2 uv1 = uv + vec2(0.8, 0.1) * tModified;',
         'vec2 uv2 = uv - vec2(0.2, 0.7) * tModified;',
-        'float aSample1 = texture(causticMap, uv1).r;',
-        'float aSample2 = texture(causticMap, uv2).g;',
+        'float aSample1 = aroDetail(causticMap, uv1).r;',
+        'float aSample2 = aroDetail(causticMap, uv2).g;',
         'return min(aSample1, aSample2);',
       '}',
 
@@ -7730,7 +7696,7 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
       '//decorrelates the whole exponential ladder per pixel, turning the stripes',
       '//into fine stable grain. STATIC noise (no temporalOffset): there is no TAA',
       '//pass to resolve temporal shimmer, so the pattern must not change per frame.',
-      'float ssrJitter = texelFetch(blueNoiseTexture, ivec2(mod(gl_FragCoord.xy, 128.0)), 0).r;',
+      'float ssrJitter = aroMapFetch(blueNoiseTexture, ivec2(mod(gl_FragCoord.xy, 128.0))).r;',
       'float stepLen = 0.25 * (0.75 + 0.5 * ssrJitter);',
       'vec3 curPos = viewPos;',
       'vec3 prevPos = viewPos;',
@@ -7842,14 +7808,14 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
             '//below at the equivalent line correctly samples without a second decode',
             '//— this one used to do sRGBToLinear() here, which gamma-darkened the',
             '//reflection so lighthouse bricks read as near-black silhouettes.',
-            'vec3  hitAlbedo = texture2D(refractionColorTexture, hitUV).rgb;',
+            'vec3  hitAlbedo = aroGBuffer(refractionColorTexture, hitUV).rgb;',
             '//Apply approximate lighting at the hit point so the reflection matches',
             '//the lit appearance of the reflected geometry, not just raw albedo.',
             '//Lambertian sun diffuse (using gBufferNormal as the surface normal) +',
             "//skyAmbientColor as hemispheric fill. We don't have shadow info for",
             '//the hit point, so reflected-into-shadow regions will read slightly',
             '//overlit — acceptable trade for a cheap approximation.',
-            'vec3  hitNormal = normalize(texture2D(gBufferNormal, hitUV).rgb);',
+            'vec3  hitNormal = normalize(aroGBuffer(gBufferNormal, hitUV).rgb);',
             'float hitNdotL  = max(0.0, dot(hitNormal, -brightestDirectionalLightDirection));',
             "//UNITS + OCCLUSION as the water's SSR (water-shader.glsl, keep in step): both lights are irradiance, a",
             '//Lambert hit returns albedo/PI of them, shadowed and sky-occluded by the land at the hit. The march is in',
@@ -7903,11 +7869,11 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     '}',
     'vec4 creekField0(vec2 xz){',
       'vec2 uv = (xz - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;',
-      'return texture2D(waterFieldCascade0, uv);',
+      'return aroMap(waterFieldCascade0, uv);',
     '}',
     'float creekLevel0(vec2 xz){',
       'vec2 uv = (xz - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;',
-      'return texture2D(waterFieldCascade0, uv).r;',
+      'return aroMap(waterFieldCascade0, uv).r;',
     '}',
     "//Wet (1) or known dry (0) by the field's own flag, softened across the texel edge. RT0.a",
     "//carries the flow weight: wet texels store −w, dry texels 1 + w, still water 0. A dry texel's",
@@ -7918,7 +7884,7 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
       'vec2 d = abs(xz - waterFieldCascadeCenter[0]);',
       'if(max(d.x, d.y) > 0.89 * waterFieldCascadeHalfWidth[0]) return 1.0;',
       'vec2 uv = (xz - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;',
-      'return 1.0 - smoothstep(0.3, 0.7, texture2D(waterFieldCascade0, uv).a);',
+      'return 1.0 - smoothstep(0.3, 0.7, aroMap(waterFieldCascade0, uv).a);',
     '}',
     'float creekVisibleAt(vec2 xz, float groundY, bool haveGround){',
       'vec2 d = abs(xz - waterFieldCascadeCenter[0]);',
@@ -7928,7 +7894,7 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
       '//Since 2026-09-22: the 3-10 cm fade runs on the baked depth (RT0.g), and the rendered',
       '//ground only guards 0.5-3 cm, as on the flowing surface (it stopped blinking with the view).',
       'vec2 uvD = (xz - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;',
-      'float vis = smoothstep(0.03, 0.10, texture2D(waterFieldCascade0, uvD).g);',
+      'float vis = smoothstep(0.03, 0.10, aroMap(waterFieldCascade0, uvD).g);',
       'if(haveGround){',
         '//descending view rays only, as on the flowing surface (a rising ray reads the ground behind)',
         'float rayDown = -normalize(vec3(xz.x, level, xz.y) - cameraPosition).y;',
@@ -8068,8 +8034,8 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
       'vec2 grainUV  = vec2(across * halfWidth / uGrainScale, tau * uGrainRate - grainPhase);',
       "//Second layer rotated and rescaled, like the creek's foamTextureUV2, to break the tile.",
       'vec2 grainUV2 = vec2(grainUV.y * 0.73 + 0.31, -grainUV.x * 0.73 + 0.57);',
-      'float foamMask   = 0.5 * (texture2D(foamOpacityMap, grainUV).r   + texture2D(foamOpacityMap, grainUV2).r);',
-      'vec2  foamNMXZ   = 2.0 * (0.5 * (texture2D(foamNormalMap, grainUV).xy + texture2D(foamNormalMap, grainUV2).xy)) - 1.0;',
+      'float foamMask   = 0.5 * (aroDetail(foamDiffuseMap, grainUV).a   + aroDetail(foamDiffuseMap, grainUV2).a);',
+      'vec2  foamNMXZ   = 2.0 * (0.5 * (aroDetail(foamNormalMap, grainUV).xy + aroDetail(foamNormalMap, grainUV2).xy)) - 1.0;',
 
       "//The ribbon's own frame (the trace's across and downstream directions), laid into the lumpy",
       '//surface. It used to be rebuilt from the viewer-facing normal: cross(N, up) flipped with the',
@@ -8194,8 +8160,8 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
         '//A bent sample that lands on something IN FRONT of the sheet is not behind it: retry',
         '//straight through.',
         'if(dot(P - vWorldPos, -V) < 0.0) continue;   //-V points from the camera to the fragment',
-        'vec3 bgN = normalize(texture2D(gBufferNormal, uv).rgb);',
-        'vec3 bgAlbedo = texture2D(refractionColorTexture, uv).rgb;',
+        'vec3 bgN = normalize(aroGBuffer(gBufferNormal, uv).rgb);',
+        'vec3 bgAlbedo = aroGBuffer(refractionColorTexture, uv).rgb;',
         'behindDist = distance(vWorldPos, P);',
         "//Is P under WATER, and under how much? On the lead-in the sheet IS the creek's surface, so",
         "//anything below it is. Behind the FREE FALL, only where the creek's field has water at P",
@@ -8465,7 +8431,8 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
     'uniform vec2 uWind;          //m/s, the ocean wind (world X, Z)',
     'uniform float uWindSway;     //gust strength as a fraction of the mean wind (0: steady)',
     "//The creek's WaterField, cascade 0 (the texture the flowing surface stands on; aliased).",
-    'uniform sampler2D waterFieldCascade0;',
+    '//(waterFieldCascade0 is a layer of the packed field maps: passes/packed-maps-pass.js.)',
+    '//PACKED_MAPS_INJECTION_POINT',
     'uniform vec2 waterFieldCascadeCenter[3];',
     'uniform float waterFieldCascadeHalfWidth[3];',
 
@@ -8487,7 +8454,7 @@ ARestlessOcean.Materials.Ocean.waterfallSheetMaterial = {
       'vec2 d = abs(xz - waterFieldCascadeCenter[0]);',
       'if(max(d.x, d.y) > 0.89 * waterFieldCascadeHalfWidth[0]) return fallback;',
       'vec2 uv = (xz - waterFieldCascadeCenter[0]) / (2.0 * waterFieldCascadeHalfWidth[0]) + 0.5;',
-      'vec4 f = texture2D(waterFieldCascade0, uv);',
+      'vec4 f = aroMap(waterFieldCascade0, uv);',
       "//Known-dry texels (RT0.a ≥ 1 there) hold their nearest wet texel's level — beside a fall",
       "//often the creek 3 m up, which yanked the ribbon's bank-side vertices into slivers (round 9).",
       'return f.a > 0.5 ? fallback : f.r;',
@@ -8631,17 +8598,14 @@ ARestlessOcean.Materials.Ocean.waterfallMistMaterial = {
     skyAmbientColor: {value: new THREE.Vector3(0.3, 0.4, 0.5)},
     t: {value: 0.0},
     //The land's skyline and sky visibility (field/land-light.js LandLight.update, every frame): SHARED, aliased from the flowing material.
-    landHorizonTex: {value: null},
     landHorizonAtlas: {value: new THREE.Vector4(1, 1, 1, 1)},
     landHorizonFrame: {value: new THREE.Vector4(0, 0, 1, 1)},
     landHorizonParams: {value: new THREE.Vector2(24, 0.03)},
-    landGroundTex: {value: null},
     landGroundFrame: {value: new THREE.Vector4(0, 0, 1, 1)},
     landLightOn: {value: new THREE.Vector2(0, 0)},
     //SHARED: 1 = the sky irradiance gets the Lambert 1/PI (physical); 0 = the old PI x fill (oceanGrid.ambientPiFix).
     ambientPiFix: {value: 1.0},
     //The falls' shadow (passes/waterfall-shadow-pass.js writeUniforms): SHARED.
-    fallShadowMap: {value: null},
     fallShadowMatrix: {value: new THREE.Matrix4()},
     fallShadowParams: {value: new THREE.Vector2(0, 0.005)},
     sunShadowMap: {value: null},
@@ -8654,9 +8618,6 @@ ARestlessOcean.Materials.Ocean.waterfallMistMaterial = {
     inverseProjectionMatrix: {value: new THREE.Matrix4()},
     screenResolution: {value: new THREE.Vector2(1920.0, 1080.0)},
     underwaterFactor: {value: 0.0},
-    atmosphereTransmittance: {value: null},
-    atmosphereMieInscattering: {value: null},
-    atmosphereRayleighInscattering: {value: null},
     atmSunPosition: {value: new THREE.Vector3(0.0, 1.0, 0.0)},
     atmMoonPosition: {value: new THREE.Vector3(0.0, -1.0, 0.0)},
     atmSunHorizonFade: {value: 1.0},
@@ -8725,6 +8686,10 @@ ARestlessOcean.Materials.Ocean.waterfallMistMaterial = {
   fragmentShader: function(atmosphericPerspectiveEnabled, atmosphereFunctionsGLSL){
     const originalGLSL = [
     'precision highp float;',
+
+    "//The maps the water shares, packed into arrays (passes/packed-maps-pass.js): a packed map's name",
+    "//is its layer number, read with its group's function: aroMap, aroOrtho, aroGBuffer, aroDetail...",
+    '//PACKED_MAPS_INJECTION_POINT',
 
     '//Waterfall mist fragment stage: a raymarched volume inside the CONES ARestlessOcean.WaterfallMistHull',
     "//builds along the water's paths (a closed round tube per few strands and per free-fall run: narrow at",
@@ -8847,9 +8812,6 @@ ARestlessOcean.Materials.Ocean.waterfallMistMaterial = {
     '#endif',
     '#if($atmospheric_perspective_enabled)',
       'precision highp sampler3D;',
-      'uniform sampler2D atmosphereTransmittance;',
-      'uniform sampler3D atmosphereMieInscattering;',
-      'uniform sampler3D atmosphereRayleighInscattering;',
       'uniform vec3 atmSunPosition;',
       'uniform vec3 atmMoonPosition;',
       'uniform float atmSunHorizonFade;',
@@ -8889,8 +8851,8 @@ ARestlessOcean.Materials.Ocean.waterfallMistMaterial = {
         '//Sun inscattering from 3D LUTs',
         'float zSun = parameterizationOfCosOfSourceZenithToZ(max(atmSunPosition.y, 0.0));',
         'vec3 uv3Sun = vec3(xParam, yHeight, zSun);',
-        'vec3 mieSun = texture(atmosphereMieInscattering, uv3Sun).rgb;',
-        'vec3 raySun = texture(atmosphereRayleighInscattering, uv3Sun).rgb;',
+        'vec3 mieSun = aroScatter(atmosphereMieInscattering, uv3Sun).rgb;',
+        'vec3 raySun = aroScatter(atmosphereRayleighInscattering, uv3Sun).rgb;',
         'float cosViewSun = dot(viewDir, atmSunPosition);',
         'vec3 fogSun = pow(atmSunHorizonFade, 3.0) * atmScatteringSunIntensity',
                     '* (miePhaseFunction(cosViewSun) * mieSun + rayleighPhaseFunction(cosViewSun) * raySun)',
@@ -8899,8 +8861,8 @@ ARestlessOcean.Materials.Ocean.waterfallMistMaterial = {
         '//Moon inscattering from 3D LUTs',
         'float zMoon = parameterizationOfCosOfSourceZenithToZ(max(atmMoonPosition.y, 0.0));',
         'vec3 uv3Moon = vec3(xParam, yHeight, zMoon);',
-        'vec3 mieMoon = texture(atmosphereMieInscattering, uv3Moon).rgb;',
-        'vec3 rayMoon = texture(atmosphereRayleighInscattering, uv3Moon).rgb;',
+        'vec3 mieMoon = aroScatter(atmosphereMieInscattering, uv3Moon).rgb;',
+        'vec3 rayMoon = aroScatter(atmosphereRayleighInscattering, uv3Moon).rgb;',
         'float cosViewMoon = dot(viewDir, atmMoonPosition);',
         'vec3 fogMoon = pow(atmMoonHorizonFade, 3.0) * atmScatteringMoonIntensity * atmMoonLightColor',
                      '* (miePhaseFunction(cosViewMoon) * mieMoon + rayleighPhaseFunction(cosViewMoon) * rayMoon)',
@@ -9298,17 +9260,14 @@ ARestlessOcean.Materials.Ocean.waterfallSplashMaterial = {
     skyAmbientColor: {value: new THREE.Vector3(0.3, 0.4, 0.5)},
     t: {value: 0.0},
     //The land's skyline and sky visibility (field/land-light.js LandLight.update, every frame): SHARED, aliased from the flowing material.
-    landHorizonTex: {value: null},
     landHorizonAtlas: {value: new THREE.Vector4(1, 1, 1, 1)},
     landHorizonFrame: {value: new THREE.Vector4(0, 0, 1, 1)},
     landHorizonParams: {value: new THREE.Vector2(24, 0.03)},
-    landGroundTex: {value: null},
     landGroundFrame: {value: new THREE.Vector4(0, 0, 1, 1)},
     landLightOn: {value: new THREE.Vector2(0, 0)},
     //SHARED: 1 = the sky irradiance gets the Lambert 1/PI (physical); 0 = the old PI x fill (oceanGrid.ambientPiFix).
     ambientPiFix: {value: 1.0},
     //The falls' shadow (passes/waterfall-shadow-pass.js writeUniforms): SHARED.
-    fallShadowMap: {value: null},
     fallShadowMatrix: {value: new THREE.Matrix4()},
     fallShadowParams: {value: new THREE.Vector2(0, 0.005)},
     sunShadowMap: {value: null},
@@ -9321,9 +9280,6 @@ ARestlessOcean.Materials.Ocean.waterfallSplashMaterial = {
     inverseProjectionMatrix: {value: new THREE.Matrix4()},
     screenResolution: {value: new THREE.Vector2(1920.0, 1080.0)},
     underwaterFactor: {value: 0.0},
-    atmosphereTransmittance: {value: null},
-    atmosphereMieInscattering: {value: null},
-    atmosphereRayleighInscattering: {value: null},
     atmSunPosition: {value: new THREE.Vector3(0.0, 1.0, 0.0)},
     atmMoonPosition: {value: new THREE.Vector3(0.0, -1.0, 0.0)},
     atmSunHorizonFade: {value: 1.0},
@@ -9428,6 +9384,10 @@ ARestlessOcean.Materials.Ocean.waterfallSplashMaterial = {
   fragmentShader: function(atmosphericPerspectiveEnabled, atmosphereFunctionsGLSL){
     const originalGLSL = [
     'precision highp float;',
+
+    "//The maps the water shares, packed into arrays (passes/packed-maps-pass.js): a packed map's name",
+    "//is its layer number, read with its group's function: aroMap, aroOrtho, aroGBuffer, aroDetail...",
+    '//PACKED_MAPS_INJECTION_POINT',
 
     '//Waterfall splash fragment stage: the bursts of spray thrown up where a fall lands, raymarched',
     '//inside the BLOBS ARestlessOcean.WaterfallSplashHull builds (a sphere at each landing, drawn as an',
@@ -9611,9 +9571,6 @@ ARestlessOcean.Materials.Ocean.waterfallSplashMaterial = {
     '#endif',
     '#if($atmospheric_perspective_enabled)',
       'precision highp sampler3D;',
-      'uniform sampler2D atmosphereTransmittance;',
-      'uniform sampler3D atmosphereMieInscattering;',
-      'uniform sampler3D atmosphereRayleighInscattering;',
       'uniform vec3 atmSunPosition;',
       'uniform vec3 atmMoonPosition;',
       'uniform float atmSunHorizonFade;',
@@ -9653,8 +9610,8 @@ ARestlessOcean.Materials.Ocean.waterfallSplashMaterial = {
         '//Sun inscattering from 3D LUTs',
         'float zSun = parameterizationOfCosOfSourceZenithToZ(max(atmSunPosition.y, 0.0));',
         'vec3 uv3Sun = vec3(xParam, yHeight, zSun);',
-        'vec3 mieSun = texture(atmosphereMieInscattering, uv3Sun).rgb;',
-        'vec3 raySun = texture(atmosphereRayleighInscattering, uv3Sun).rgb;',
+        'vec3 mieSun = aroScatter(atmosphereMieInscattering, uv3Sun).rgb;',
+        'vec3 raySun = aroScatter(atmosphereRayleighInscattering, uv3Sun).rgb;',
         'float cosViewSun = dot(viewDir, atmSunPosition);',
         'vec3 fogSun = pow(atmSunHorizonFade, 3.0) * atmScatteringSunIntensity',
                     '* (miePhaseFunction(cosViewSun) * mieSun + rayleighPhaseFunction(cosViewSun) * raySun)',
@@ -9663,8 +9620,8 @@ ARestlessOcean.Materials.Ocean.waterfallSplashMaterial = {
         '//Moon inscattering from 3D LUTs',
         'float zMoon = parameterizationOfCosOfSourceZenithToZ(max(atmMoonPosition.y, 0.0));',
         'vec3 uv3Moon = vec3(xParam, yHeight, zMoon);',
-        'vec3 mieMoon = texture(atmosphereMieInscattering, uv3Moon).rgb;',
-        'vec3 rayMoon = texture(atmosphereRayleighInscattering, uv3Moon).rgb;',
+        'vec3 mieMoon = aroScatter(atmosphereMieInscattering, uv3Moon).rgb;',
+        'vec3 rayMoon = aroScatter(atmosphereRayleighInscattering, uv3Moon).rgb;',
         'float cosViewMoon = dot(viewDir, atmMoonPosition);',
         'vec3 fogMoon = pow(atmMoonHorizonFade, 3.0) * atmScatteringMoonIntensity * atmMoonLightColor',
                      '* (miePhaseFunction(cosViewMoon) * mieMoon + rayleighPhaseFunction(cosViewMoon) * rayMoon)',
@@ -10445,17 +10402,14 @@ ARestlessOcean.Materials.Ocean.waterfallCloudMaterial = {
     skyAmbientColor: {value: new THREE.Vector3(0.3, 0.4, 0.5)},
     t: {value: 0.0},
     //The land's skyline and sky visibility (field/land-light.js LandLight.update, every frame): SHARED, aliased from the flowing material.
-    landHorizonTex: {value: null},
     landHorizonAtlas: {value: new THREE.Vector4(1, 1, 1, 1)},
     landHorizonFrame: {value: new THREE.Vector4(0, 0, 1, 1)},
     landHorizonParams: {value: new THREE.Vector2(24, 0.03)},
-    landGroundTex: {value: null},
     landGroundFrame: {value: new THREE.Vector4(0, 0, 1, 1)},
     landLightOn: {value: new THREE.Vector2(0, 0)},
     //SHARED: 1 = the sky irradiance gets the Lambert 1/PI (physical); 0 = the old PI x fill (oceanGrid.ambientPiFix).
     ambientPiFix: {value: 1.0},
     //The falls' shadow (passes/waterfall-shadow-pass.js writeUniforms): SHARED.
-    fallShadowMap: {value: null},
     fallShadowMatrix: {value: new THREE.Matrix4()},
     fallShadowParams: {value: new THREE.Vector2(0, 0.005)},
     sunShadowMap: {value: null},
@@ -10468,9 +10422,6 @@ ARestlessOcean.Materials.Ocean.waterfallCloudMaterial = {
     inverseProjectionMatrix: {value: new THREE.Matrix4()},
     screenResolution: {value: new THREE.Vector2(1920.0, 1080.0)},
     underwaterFactor: {value: 0.0},
-    atmosphereTransmittance: {value: null},
-    atmosphereMieInscattering: {value: null},
-    atmosphereRayleighInscattering: {value: null},
     atmSunPosition: {value: new THREE.Vector3(0.0, 1.0, 0.0)},
     atmMoonPosition: {value: new THREE.Vector3(0.0, -1.0, 0.0)},
     atmSunHorizonFade: {value: 1.0},
@@ -10544,6 +10495,10 @@ ARestlessOcean.Materials.Ocean.waterfallCloudMaterial = {
   fragmentShader: function(atmosphericPerspectiveEnabled, atmosphereFunctionsGLSL){
     const originalGLSL = [
     'precision highp float;',
+
+    "//The maps the water shares, packed into arrays (passes/packed-maps-pass.js): a packed map's name",
+    "//is its layer number, read with its group's function: aroMap, aroOrtho, aroGBuffer, aroDetail...",
+    '//PACKED_MAPS_INJECTION_POINT',
     'precision highp sampler3D;',
 
     "//Waterfall cloud fragment stage: the big, thin, billowy clouds that break off a fall's foot and drift",
@@ -10674,9 +10629,6 @@ ARestlessOcean.Materials.Ocean.waterfallCloudMaterial = {
     '#endif',
     '#if($atmospheric_perspective_enabled)',
       'precision highp sampler3D;',
-      'uniform sampler2D atmosphereTransmittance;',
-      'uniform sampler3D atmosphereMieInscattering;',
-      'uniform sampler3D atmosphereRayleighInscattering;',
       'uniform vec3 atmSunPosition;',
       'uniform vec3 atmMoonPosition;',
       'uniform float atmSunHorizonFade;',
@@ -10716,8 +10668,8 @@ ARestlessOcean.Materials.Ocean.waterfallCloudMaterial = {
         '//Sun inscattering from 3D LUTs',
         'float zSun = parameterizationOfCosOfSourceZenithToZ(max(atmSunPosition.y, 0.0));',
         'vec3 uv3Sun = vec3(xParam, yHeight, zSun);',
-        'vec3 mieSun = texture(atmosphereMieInscattering, uv3Sun).rgb;',
-        'vec3 raySun = texture(atmosphereRayleighInscattering, uv3Sun).rgb;',
+        'vec3 mieSun = aroScatter(atmosphereMieInscattering, uv3Sun).rgb;',
+        'vec3 raySun = aroScatter(atmosphereRayleighInscattering, uv3Sun).rgb;',
         'float cosViewSun = dot(viewDir, atmSunPosition);',
         'vec3 fogSun = pow(atmSunHorizonFade, 3.0) * atmScatteringSunIntensity',
                     '* (miePhaseFunction(cosViewSun) * mieSun + rayleighPhaseFunction(cosViewSun) * raySun)',
@@ -10726,8 +10678,8 @@ ARestlessOcean.Materials.Ocean.waterfallCloudMaterial = {
         '//Moon inscattering from 3D LUTs',
         'float zMoon = parameterizationOfCosOfSourceZenithToZ(max(atmMoonPosition.y, 0.0));',
         'vec3 uv3Moon = vec3(xParam, yHeight, zMoon);',
-        'vec3 mieMoon = texture(atmosphereMieInscattering, uv3Moon).rgb;',
-        'vec3 rayMoon = texture(atmosphereRayleighInscattering, uv3Moon).rgb;',
+        'vec3 mieMoon = aroScatter(atmosphereMieInscattering, uv3Moon).rgb;',
+        'vec3 rayMoon = aroScatter(atmosphereRayleighInscattering, uv3Moon).rgb;',
         'float cosViewMoon = dot(viewDir, atmMoonPosition);',
         'vec3 fogMoon = pow(atmMoonHorizonFade, 3.0) * atmScatteringMoonIntensity * atmMoonLightColor',
                      '* (miePhaseFunction(cosViewMoon) * mieMoon + rayleighPhaseFunction(cosViewMoon) * rayMoon)',
@@ -12345,27 +12297,43 @@ ARestlessOcean.FlowHandoff.decodeWeight = function(a){
   return a < 0.0 ? -a : (a > 1.0 ? a - 1.0 : 0.0);
 };
 
+//The shared chunks (FlowHandoff and ShoreBreaker here, ShoreReflection, DynamicWaves) read the water's maps
+//through aroMap / aroMapFetch / aroMapSize. In the water and the waterfall sheet a map is a layer
+//of an array (passes/packed-maps-pass.js, spliced first); everywhere else -- the CSM caster, the
+//height bake -- it is a sampler2D of its own, and this makes the same calls plain texture reads.
+ARestlessOcean.WATER_MAP_GLSL = [
+  '#ifndef ARO_PACKED_MAPS',
+  '#ifndef ARO_MAP',
+  '#define ARO_MAP sampler2D',
+  '#define aroMap(map, uv) texture2D(map, uv)',
+  '#define aroMapFetch(map, p) texelFetch(map, p, 0)',
+  '#define aroMapSize(map) textureSize(map, 0)',
+  '#endif',
+  '#endif'
+].join('\n');
+
 //GLSL, WebGL2 (texelFetch/textureSize). Needs the waterFieldCascade0..2 samplers
 //and their centre/half-width uniforms declared above the splice point.
 ARestlessOcean.FlowHandoff.GLSL = [
   '//── FlowHandoff (spliced from ocean-wave-field.js — edit it THERE) ──',
+  ARestlessOcean.WATER_MAP_GLSL,
   'uniform float flowHandoffEnabled;',
   'uniform vec3 flowHandoffWindow;',
   'float flowHandoffDecode(float a){',
   '  return a < 0.0 ? -a : (a > 1.0 ? a - 1.0 : 0.0);',
   '}',
   '//Bilinear interpolation of the DECODED weight over one cascade.',
-  'float flowHandoffCascade(sampler2D tex, vec2 centre, float hw, vec2 worldXZ){',
-  '  ivec2 size = textureSize(tex, 0);',
+  'float flowHandoffCascade(ARO_MAP tex, vec2 centre, float hw, vec2 worldXZ){',
+  '  ivec2 size = aroMapSize(tex);',
   '  vec2 p = ((worldXZ - centre) / (2.0 * hw) + 0.5) * vec2(size) - 0.5;',
   '  vec2 i = floor(p);',
   '  vec2 f = p - i;',
   '  ivec2 lo = clamp(ivec2(i), ivec2(0), size - 1);',
   '  ivec2 hi = clamp(ivec2(i) + 1, ivec2(0), size - 1);',
-  '  float w00 = flowHandoffDecode(texelFetch(tex, lo, 0).a);',
-  '  float w10 = flowHandoffDecode(texelFetch(tex, ivec2(hi.x, lo.y), 0).a);',
-  '  float w01 = flowHandoffDecode(texelFetch(tex, ivec2(lo.x, hi.y), 0).a);',
-  '  float w11 = flowHandoffDecode(texelFetch(tex, hi, 0).a);',
+  '  float w00 = flowHandoffDecode(aroMapFetch(tex, lo).a);',
+  '  float w10 = flowHandoffDecode(aroMapFetch(tex, ivec2(hi.x, lo.y)).a);',
+  '  float w01 = flowHandoffDecode(aroMapFetch(tex, ivec2(lo.x, hi.y)).a);',
+  '  float w11 = flowHandoffDecode(aroMapFetch(tex, hi).a);',
   '  return mix(mix(w00, w10, f.x), mix(w01, w11, f.x), f.y);',
   '}',
   '//The field flow weight at a world XZ (no window). Same cascade',
@@ -12394,17 +12362,17 @@ ARestlessOcean.FlowHandoff.GLSL = [
   '//Known-dry fraction (1 = every tap dry), decoded per texel before filtering,',
   '//on the finest containing cascade. For the flowing surface, whose banks sit',
   '//where the packed channel cannot be filtered raw.',
-  'float flowHandoffDryCascade(sampler2D tex, vec2 centre, float hw, vec2 worldXZ){',
-  '  ivec2 size = textureSize(tex, 0);',
+  'float flowHandoffDryCascade(ARO_MAP tex, vec2 centre, float hw, vec2 worldXZ){',
+  '  ivec2 size = aroMapSize(tex);',
   '  vec2 p = ((worldXZ - centre) / (2.0 * hw) + 0.5) * vec2(size) - 0.5;',
   '  vec2 i = floor(p);',
   '  vec2 f = p - i;',
   '  ivec2 lo = clamp(ivec2(i), ivec2(0), size - 1);',
   '  ivec2 hi = clamp(ivec2(i) + 1, ivec2(0), size - 1);',
-  '  float d00 = step(0.999, texelFetch(tex, lo, 0).a);',
-  '  float d10 = step(0.999, texelFetch(tex, ivec2(hi.x, lo.y), 0).a);',
-  '  float d01 = step(0.999, texelFetch(tex, ivec2(lo.x, hi.y), 0).a);',
-  '  float d11 = step(0.999, texelFetch(tex, hi, 0).a);',
+  '  float d00 = step(0.999, aroMapFetch(tex, lo).a);',
+  '  float d10 = step(0.999, aroMapFetch(tex, ivec2(hi.x, lo.y)).a);',
+  '  float d01 = step(0.999, aroMapFetch(tex, ivec2(lo.x, hi.y)).a);',
+  '  float d11 = step(0.999, aroMapFetch(tex, hi).a);',
   '  return mix(mix(d00, d10, f.x), mix(d01, d11, f.x), f.y);',
   '}',
   'float flowHandoffDryAt(vec2 worldXZ){',
@@ -13035,14 +13003,17 @@ ARestlessOcean.ShoreBreaker.GLSL = (function(){
     'uniform float shoreBreakerFoamGain;',
     'uniform float shoreBreakerHeightScale;',
     'uniform float shoreSwellOn;',
+    ARestlessOcean.WATER_MAP_GLSL,
+    '#ifndef ARO_PACKED_MAPS',
     'uniform sampler2D shoreSwellField;',
+    '#endif',
     'uniform vec2 shoreSwellCenter;',
     'uniform float shoreSwellHalfWidth;',
     'uniform vec2 shoreSwellDir;',
     'uniform float shoreSwellDeepC;',
     '//SwellArrivalPass solve at xz: (delay, Hlim, E, surf); see its header.',
     'vec4 shoreSwellAt(vec2 xz){',
-    '  return texture2D(shoreSwellField, (xz - shoreSwellCenter) / (2.0 * shoreSwellHalfWidth) + 0.5);',
+    '  return aroMap(shoreSwellField, (xz - shoreSwellCenter) / (2.0 * shoreSwellHalfWidth) + 0.5);',
     '}',
     '//Arrival time τ (s) from a sample: the delay plus the deep-water plane wave, world-anchored.',
     'float shoreSwellTau(vec2 xz, vec4 sw){ return sw.r + dot(xz, shoreSwellDir) / shoreSwellDeepC; }',
@@ -13061,7 +13032,7 @@ ARestlessOcean.ShoreBreaker.GLSL = (function(){
     '  vec2 e2 = min(uv, 1.0 - uv);',
     '  float inside = smoothstep(0.0, ' + f(SB.SWELL_EXPOSURE_RIM) + ', min(e2.x, e2.y));',
     '  if(inside <= 0.0) return 1.0;',
-    '  float e = smoothstep(0.0, ' + f(SB.SWELL_EXPOSURE_E) + ', texture2D(shoreSwellField, uv).b);',
+    '  float e = smoothstep(0.0, ' + f(SB.SWELL_EXPOSURE_E) + ', aroMap(shoreSwellField, uv).b);',
     '  return mix(1.0, e, inside);',
     '}',
     'float shoreBreakerHash(vec2 p){',
@@ -13096,7 +13067,7 @@ ARestlessOcean.ShoreBreaker.GLSL = (function(){
     '//jump-flooded distance becomes crest wobble and radial streaks; amplitude and',
     '//breaking keep the fine field so the waterline stays sharp.',
     'vec4 shoreBreakerPhaseField(vec2 xz){',
-    '  return texture2D(waterFieldCascade1, (xz - waterFieldCascadeCenter[1]) / (2.0 * waterFieldCascadeHalfWidth[1]) + 0.5);',
+    '  return aroMap(waterFieldCascade1, (xz - waterFieldCascadeCenter[1]) / (2.0 * waterFieldCascadeHalfWidth[1]) + 0.5);',
     '}',
     '//Returns (ds/dx, ds/dz, dh/dx, dh/dz) from the same four taps.',
     'vec4 shoreBreakerSmoothGrad(vec2 xz){',
@@ -18055,6 +18026,7 @@ ARestlessOcean.Passes.LandReflectionPass = function(oceanGrid){
     r.xr.enabled = false;
     r.setRenderTarget(this.packed);
     r.render(this._packScene, this._packCamera);
+    this.packCount = (this.packCount || 0) + 1;   //PackedMapsPass re-copies on a change
     r.setRenderTarget(prevTarget);
     r.xr.enabled = prevXr;
   };
@@ -18257,8 +18229,10 @@ ARestlessOcean.Passes.TerrainOrthoPass.prototype.init = function(){
   this.scene.add(this.exclusionCamera);
 
   //The packed copy the water samples (see the header). Linear for the foam pair; the
-  //exclusion pair is read with texelFetch, which is nearest whatever this says.
-  this.packedRenderTarget = new THREE.WebGLRenderTarget(1024, 1024, {
+  //exclusion pair is read with texelFetch, which is nearest whatever this says. It is layer 0 of
+  //an array: PackedMapsPass (packed-maps-pass.js) puts the falls' shadow in layer 1.
+  this.packedRenderTarget = ARestlessOcean.createArrayRenderTarget(1024, 1024, 2, {
+    format: THREE.RGBAFormat,
     type: THREE.FloatType,
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
@@ -18498,7 +18472,7 @@ ARestlessOcean.Passes.TerrainOrthoPass.prototype.tick = function(ctx){
     this._staleFrames = 0;
     this._everRendered = true;
     //Refresh the water's packed copy of both, now that either changed.
-    renderer.setRenderTarget(this.packedRenderTarget);
+    renderer.setRenderTarget(this.packedRenderTarget, 0);
     renderer.render(this._packScene, this._packCamera);
     renderer.setRenderTarget(currentRenderTarget);
   }
@@ -18963,11 +18937,11 @@ ARestlessOcean.LandLight = ARestlessOcean.LandLight || {
 
   LL.GLSL = [
     '//── LandLight (field/land-light.js): a-land\'s skyline and sky visibility ──',
-    'uniform sampler2D landHorizonTex;   //R skyline angle (rad, signed), K slices in a cols x rows atlas',
+    '//landHorizonTex and landGroundTex are layers of aroLandLightMaps (passes/packed-maps-pass.js), each at 1:1 in',
+    '//its layer\'s corner: R skyline angle (rad, signed), K slices in a cols x rows atlas; and sky visibility.',
     'uniform vec4 landHorizonAtlas;      //(cols, rows, slice w, slice h) texels',
     'uniform vec4 landHorizonFrame;      //(origin x, origin z, extent x, extent z) world m',
     'uniform vec2 landHorizonParams;     //(K bins, soft rad)',
-    'uniform sampler2D landGroundTex;    //A sky visibility (R ao, GB bent normal)',
     'uniform vec4 landGroundFrame;       //(origin x, origin z, extent x, extent z) world m',
     'uniform vec2 landLightOn;           //(horizon, ground) 1 = live',
     'const float LAND_TWO_PI = 6.283185307179586;',
@@ -18977,7 +18951,7 @@ ARestlessOcean.LandLight = ARestlessOcean.LandLight || {
     '  vec2 sz = landHorizonAtlas.zw;',
     '  vec2 f = clamp(uv * sz - 0.5, vec2(0.0), sz - 1.0);',
     '  vec2 org = vec2(mod(k, cols), floor(k / cols)) * sz;',
-    '  return textureLod(landHorizonTex, (org + f + 0.5) / (vec2(cols, rows) * sz), 0.0).r;',
+    '  return textureLod(aroLandLightMaps, vec3((org + f + 0.5) / vec2(textureSize(aroLandLightMaps, 0).xy), float(landHorizonTex)), 0.0).r;',
     '}',
     '//The land\'s shadow on a light at infinity, L toward it (a-land shaders.js horizonShadow, keep in step).',
     'float landLightVisibility(vec3 p, vec3 L){',
@@ -18999,7 +18973,8 @@ ARestlessOcean.LandLight = ARestlessOcean.LandLight || {
     '  if(landLightOn.y < 0.5) return 1.0;',
     '  vec2 uv = (xz - landGroundFrame.xy) / landGroundFrame.zw;',
     '  if(any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;',
-    '  return textureLod(landGroundTex, uv, 0.0).a;',
+    '  vec2 texel = clamp(uv * aroLandGroundSize, vec2(0.5), aroLandGroundSize - 0.5);',
+    '  return textureLod(aroLandLightMaps, vec3(texel / vec2(textureSize(aroLandLightMaps, 0).xy), float(landGroundTex)), 0.0).r;',
     '}',
     '//FOR WATER STANDING IN THE AIR (the waterfall curtain, its mist, splash and clouds): the land fields are',
     '//taken at the GROUND, and the ground at the foot of a cliff sees half the sky and a high skyline; a sheet',
@@ -19026,6 +19001,443 @@ ARestlessOcean.LandLight = ARestlessOcean.LandLight || {
   ].join('\n');
 
 })(ARestlessOcean.LandLight);
+
+//── PackedMaps ───────────────────────────────────────────────────────────────
+//
+//THE WATER'S TEXTURES, PACKED INTO ARRAYS SO THE SHADERS FIT IN 16 TEXTURE UNITS.
+//
+//WebGL2 only promises 16 samplers per fragment shader, and Chrome, Edge and Firefox on
+//WINDOWS offer exactly that many on every GPU: they run WebGL through ANGLE on Direct3D 11,
+//which hands out 16. The water program had grown past 30, so on Windows it did not link and
+//no water was drawn. Linux and macOS drivers usually offer 32, which is why it looked fine.
+//
+//An array texture is ONE unit however many layers it has, but every layer must share one
+//size, format, filter and wrap. So the maps are grouped by those:
+//
+//  aroFieldMaps       512² RGBA32F, linear, clamp      the water field and everything on that grid
+//  aroOrthoMaps      1024² RGBA32F, linear, clamp      TerrainOrthoPass's own target; falls' shadow
+//  aroGBufferMaps    G-buffer size, RGBA16F, linear    refraction colour, normal
+//  aroDetailMaps     1024² RGBA8, repeat, mips, aniso  caustics, foam, foam normal
+//  aroUnderwaterMaps reflection size, RGBA16F, linear  the mirror, the view above the surface
+//  aroLandLightMaps  R16F, linear                      a-land's skyline atlas, sky visibility
+//  aroScatteringMaps 3D RGBA32F                        a-starry-sky's Mie and Rayleigh, end to end in z
+//
+//Left on their own: the depth textures (the shadow maps and G-buffer depth cannot share a
+//colour array), the FFT cascades and ocean CSM (arrays already), the underwater light volume
+//and the flow ripple profile (sizes and mips of their own).
+//
+//HOW IT WORKS. Every pass still renders to the target it always had and still writes the uniform it
+//always wrote (waterFieldCascade0, foamDiffuseMap...). tick(), after OceanGrid's per-material loop,
+//reads those uniforms and copies each source into its layer: every frame for a map that is
+//re-simulated every frame, once for the rest. The copy is texel for texel, so the water samples the
+//same numbers. The originals stay, because the CSM caster, the height bake, a-land and others read them;
+//and most cannot be drawn straight into a layer, since a ping-pong pass would be reading the
+//texture it is writing.
+//
+//ADDING A MAP TO THE WATER. Do not declare another sampler2D: give it a layer here. In GLSL
+//a packed map's name is its LAYER NUMBER (a #define), read through its group's function:
+//  texture2D(mouthPlumeMap, uv)  ->  aroMap(mouthPlumeMap, uv)
+//tests/texture-units checks the budget in the source; OceanGrid.auditTextureUnitBudget counts
+//the linked programs in the browser.
+//
+//SHARED CHUNKS (FlowHandoff, ShoreBreaker, ShoreReflection, DynamicWaves) are also spliced into programs that
+//do not pack: the CSM caster, the height bake. They read through aroMap too, and
+//ARestlessOcean.WATER_MAP_GLSL turns that back into plain texture2D where ARO_PACKED_MAPS is
+//not defined.
+//
+//UNIFORMS are shared BY REFERENCE by every water and waterfall material (attach()), like
+//a-starry-sky's world lighting: ARestlessOcean.cloneUniforms would leave a clone holding null.
+
+ARestlessOcean.Passes = ARestlessOcean.Passes || {};
+
+ARestlessOcean.Passes.PackedMapsPass = function(oceanGrid){
+  this.oceanGrid = oceanGrid;
+  this.renderer = oceanGrid.renderer;
+  this.uniforms = {
+    aroFieldMaps: {value: null},
+    aroOrthoMaps: {value: null},
+    aroGBufferMaps: {value: null},
+    aroDetailMaps: {value: null},
+    aroUnderwaterMaps: {value: null},
+    aroLandLightMaps: {value: null},
+    aroScatteringMaps: {value: null},
+    //Share of a field layer the land-reflection atlas fills (it is smaller than the layer).
+    aroLandReflScale: {value: new THREE.Vector2(1, 1)},
+    //Texel size of the sky-visibility map inside its layer.
+    aroLandGroundSize: {value: new THREE.Vector2(1, 1)}
+  };
+  this.copies = 0;           //layers copied, ever (stats)
+  this._keys = {};           //layer -> what it was last copied from
+  this._field = null;
+  this._gBuffer = null;
+  this._detail = null;
+  this._underwater = null;
+  this._landLight = null;
+  this._scattering = null;
+  this._scatteringKey = '';
+
+  this._material = new THREE.ShaderMaterial({
+    uniforms: {
+      packSource: {value: null},
+      packMode: {value: 0},
+      packLods: {value: new THREE.Vector2()},
+      packSize: {value: new THREE.Vector2(1, 1)}
+    },
+    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: ARestlessOcean.Passes.PackedMapsPass.COPY_FRAGMENT,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false
+  });
+  this._quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this._material);
+  this._quad.frustumCulled = false;
+  this._scene = new THREE.Scene();
+  this._scene.add(this._quad);
+  this._camera = new THREE.Camera();
+};
+
+ARestlessOcean.Passes.PackedMapsPass.FIELD_SIZE = 512;
+//The layer of each map in its group: the ONE place they are numbered (the GLSL is built from it).
+ARestlessOcean.Passes.PackedMapsPass.LAYERS = {
+  field: {
+    waterFieldCascade0: 0,
+    waterFieldCascade1: 1,
+    waterFieldCascade2: 2,
+    shoreSwellField: 3,
+    dynamicWavesMap: 4,
+    mouthPlumeMap: 5,
+    flowFoamMap: 6,
+    landWaterLightMap: 7,
+    landReflAtlas: 8,
+    atmosphereTransmittance: 9,
+    blueNoiseTexture: 10,
+    shoreReflectionMap: 11     //last: only allocated when ShoreReflection is enabled
+  },
+  ortho: {terrainOrthoMap: 0, fallShadowMap: 1},
+  gBuffer: {refractionColorTexture: 0, gBufferNormal: 1},
+  detail: {causticMap: 0, foamDiffuseMap: 1, foamNormalMap: 2},
+  underwater: {underwaterReflectionTexture: 0, aboveWaterTransmissionTexture: 1},
+  landLight: {landHorizonTex: 0, landGroundTex: 1},
+  scattering: {atmosphereMieInscattering: 0, atmosphereRayleighInscattering: 1}
+};
+
+//The copy. 0: texel for texel. 1: resampled to fill the layer (a source of another size).
+//2: a-land's water light at the two mips the water reads, side by side. 3: alpha into red.
+ARestlessOcean.Passes.PackedMapsPass.COPY_FRAGMENT = [
+  'uniform sampler2D packSource;',
+  'uniform int packMode;',
+  'uniform vec2 packLods;',
+  'uniform vec2 packSize;',
+  'void main(){',
+  '  ivec2 p = ivec2(gl_FragCoord.xy);',
+  '  vec2 uv = gl_FragCoord.xy / packSize;',
+  '  if(packMode == 0) gl_FragColor = texelFetch(packSource, p, 0);',
+  '  else if(packMode == 1) gl_FragColor = texture2D(packSource, uv);',
+  '  else if(packMode == 2) gl_FragColor = vec4(textureLod(packSource, uv, packLods.x).rg, textureLod(packSource, uv, packLods.y).rg);',
+  '  else gl_FragColor = vec4(texelFetch(packSource, p, 0).a);',
+  '}'
+].join('\n');
+
+ARestlessOcean.Passes.PackedMapsPass.GLSL = (function(){
+  const L = ARestlessOcean.Passes.PackedMapsPass.LAYERS;
+  const lines = [
+    '//── PackedMaps (spliced from packed-maps-pass.js — edit it THERE) ──',
+    '//A packed map\'s name is its layer number; read it with its group\'s function.',
+    '#define ARO_PACKED_MAPS',
+    'precision highp sampler2DArray;',
+    'precision highp sampler3D;',
+    'uniform sampler2DArray aroFieldMaps;',
+    'uniform sampler2DArray aroOrthoMaps;',
+    'uniform sampler2DArray aroGBufferMaps;',
+    'uniform sampler2DArray aroDetailMaps;',
+    'uniform sampler2DArray aroUnderwaterMaps;',
+    'uniform sampler2DArray aroLandLightMaps;',
+    'uniform sampler3D aroScatteringMaps;',
+    'uniform vec2 aroLandReflScale;',
+    'uniform vec2 aroLandGroundSize;'
+  ];
+  for(const group in L){
+    for(const name in L[group]) lines.push('#define ' + name + ' ' + L[group][name]);
+  }
+  return lines.concat([
+    '#define ARO_MAP int',
+    'vec4 aroMap(int layer, vec2 uv){ return texture(aroFieldMaps, vec3(uv, float(layer))); }',
+    'vec4 aroMapFetch(int layer, ivec2 p){ return texelFetch(aroFieldMaps, ivec3(p, layer), 0); }',
+    'ivec2 aroMapSize(int layer){ return textureSize(aroFieldMaps, 0).xy; }',
+    'vec4 aroOrtho(int layer, vec2 uv){ return texture(aroOrthoMaps, vec3(uv, float(layer))); }',
+    'vec4 aroGBuffer(int layer, vec2 uv){ return texture(aroGBufferMaps, vec3(uv, float(layer))); }',
+    'vec4 aroDetail(int layer, vec2 uv){ return texture(aroDetailMaps, vec3(uv, float(layer))); }',
+    'vec4 aroUnderwater(int layer, vec2 uv){ return texture(aroUnderwaterMaps, vec3(uv, float(layer))); }',
+    '//Two 3D LUTs end to end in z, each clamped half a texel inside its own half.',
+    'vec4 aroScatter(int layer, vec3 uvw){',
+    '  float depth = float(textureSize(aroScatteringMaps, 0).z);',
+    '  float slices = 0.5 * depth;',
+    '  float z = (clamp(uvw.z * slices, 0.5, slices - 0.5) + float(layer) * slices) / depth;',
+    '  return texture(aroScatteringMaps, vec3(uvw.xy, z));',
+    '}'
+  ]).join('\n');
+})();
+
+//Give a material the shared uniform objects. After every clone, and before its first draw.
+ARestlessOcean.Passes.PackedMapsPass.prototype.attach = function(uniforms){
+  if(uniforms.aroFieldMaps !== this.uniforms.aroFieldMaps) Object.assign(uniforms, this.uniforms);
+};
+
+ARestlessOcean.Passes.PackedMapsPass.prototype._array = function(width, height, layers, options){
+  const target = ARestlessOcean.createArrayRenderTarget(width, height, layers, Object.assign({
+    format: THREE.RGBAFormat,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    depthBuffer: false,
+    stencilBuffer: false
+  }, options));
+  return target;
+};
+
+//Copy a texture into one layer. `corner`: at 1:1 in the layer's corner when it is smaller;
+//otherwise a source of another size is resampled to fill the layer.
+ARestlessOcean.Passes.PackedMapsPass.prototype._copy = function(texture, target, layer, corner, mode, lods){
+  const u = this._material.uniforms;
+  const w = texture.image ? texture.image.width : 0, h = texture.image ? texture.image.height : 0;
+  const fits = corner && w <= target.width && h <= target.height;
+  const outW = fits ? w : target.width, outH = fits ? h : target.height;
+  u.packSource.value = texture;
+  u.packMode.value = mode !== undefined ? mode : ((w === outW && h === outH) ? 0 : 1);
+  if(lods) u.packLods.value.copy(lods);
+  u.packSize.value.set(outW, outH);
+  target.viewport.set(0, 0, outW, outH);
+  this.renderer.setRenderTarget(target, layer);
+  this.renderer.render(this._scene, this._camera);
+  target.viewport.set(0, 0, target.width, target.height);
+  u.packSource.value = null;
+  this.copies++;
+};
+
+//...and only when the layer does not already hold it. three bumps a texture's version when its
+//pixels are replaced; `extra` covers what it cannot see, a render target drawn into again.
+ARestlessOcean.Passes.PackedMapsPass.prototype._copyOnce = function(name, texture, target, layer, extra, corner, mode){
+  if(!texture || !texture.image || !(texture.image.width > 0)) return;
+  const key = target.texture.id + ':' + texture.id + ':' + texture.version + ':' + texture.image.width + 'x' + texture.image.height + ':' + (extra || '');
+  if(this._keys[name] === key) return;
+  this._copy(texture, target, layer, corner, mode);
+  this._keys[name] = key;
+};
+
+//ctx: {sea, flow: the uniforms of a sea material and of a flowing one (or null), after this
+//      frame's writes; underwaterRendered: the reflection pass drew its pair this frame}
+ARestlessOcean.Passes.PackedMapsPass.prototype.tick = function(ctx){
+  const sea = ctx.sea, flow = ctx.flow;
+  if(!sea) return;
+  const r = this.renderer;
+  const prevRT = r.getRenderTarget();
+  const prevFace = r.getActiveCubeFace(), prevMip = r.getActiveMipmapLevel();
+  const prevAutoClear = r.autoClear;
+  const prevXr = r.xr.enabled;
+  const prevShadowAuto = r.shadowMap.autoUpdate;
+  r.autoClear = false;
+  r.xr.enabled = false;
+  r.shadowMap.autoUpdate = false;
+  try {
+    this._packField(sea, flow);
+    this._packOrtho(sea);
+    this._packGBuffer(sea);
+    this._packDetail(sea);
+    if(ctx.underwaterRendered) this._packUnderwater(sea);
+    this._packLandLight(sea);
+    this._packScattering(sea);
+  } finally {
+    r.autoClear = prevAutoClear;
+    r.xr.enabled = prevXr;
+    r.shadowMap.autoUpdate = prevShadowAuto;
+    r.setRenderTarget(prevRT, prevFace, prevMip);
+  }
+};
+
+ARestlessOcean.Passes.PackedMapsPass.prototype._packField = function(sea, flow){
+  const PM = ARestlessOcean.Passes.PackedMapsPass, L = PM.LAYERS.field;
+  if(!this._field){
+    //A float texture only filters with OES_texture_float_linear, and without it samples as zero:
+    //fall back to nearest, as the water field itself does (WaterFieldPass.init).
+    const filter = this.renderer.extensions.has('OES_texture_float_linear') ? THREE.LinearFilter : THREE.NearestFilter;
+    const layers = L.shoreReflectionMap + (ARestlessOcean.ShoreReflection && ARestlessOcean.ShoreReflection.ENABLED ? 1 : 0);
+    this._field = this._array(PM.FIELD_SIZE, PM.FIELD_SIZE, layers, {type: THREE.FloatType, minFilter: filter, magFilter: filter});
+    this.uniforms.aroFieldMaps.value = this._field.texture;
+  }
+  const target = this._field;
+  const og = this.oceanGrid;
+  const on = function(u, name){ return u[name] && u[name].value > 0.5; };
+
+  //Settled between refills.
+  const refills = og.waterFieldPass ? og.waterFieldPass.refillCount : 0;
+  for(let i = 0; i < 3; ++i){
+    const name = 'waterFieldCascade' + i;
+    this._copyOnce(name, sea[name].value, target, L[name], refills);
+  }
+  if(sea.shoreSwellField) this._copyOnce('shoreSwellField', sea.shoreSwellField.value, target, L.shoreSwellField,
+    og.swellArrivalPass ? og.swellArrivalPass.solveCount : 0);
+  this._copyOnce('atmosphereTransmittance', sea.atmosphereTransmittance && sea.atmosphereTransmittance.value, target, L.atmosphereTransmittance);
+  this._copyOnce('blueNoiseTexture', sea.blueNoiseTexture && sea.blueNoiseTexture.value, target, L.blueNoiseTexture, '', true);
+  const atlas = on(sea, 'landReflOn') ? sea.landReflAtlas.value : null;
+  if(atlas){
+    this._copyOnce('landReflAtlas', atlas, target, L.landReflAtlas, og.landReflectionPass ? og.landReflectionPass.packCount : 0, true);
+    this.uniforms.aroLandReflScale.value.set(
+      atlas.image.width <= target.width ? atlas.image.width / target.width : 1.0,
+      atlas.image.height <= target.height ? atlas.image.height / target.height : 1.0);
+  }
+
+  //Stepped or re-baked every frame.
+  if(on(sea, 'dynamicWavesEnabled') && sea.dynamicWavesMap.value) this._copy(sea.dynamicWavesMap.value, target, L.dynamicWavesMap);
+  if(on(sea, 'mouthPlumeEnabled') && sea.mouthPlumeMap.value) this._copy(sea.mouthPlumeMap.value, target, L.mouthPlumeMap);
+  if(target.depth > L.shoreReflectionMap && on(sea, 'shoreReflectionEnabled') && sea.shoreReflectionMap.value){
+    this._copy(sea.shoreReflectionMap.value, target, L.shoreReflectionMap);
+  }
+  if(flow && flow.flowFoamMap && flow.flowFoamMap.value) this._copy(flow.flowFoamMap.value, target, L.flowFoamMap);
+  if(sea.landWaterLightFrame.value.z > 0.0 && on(sea, 'landShadowEnabled') && sea.landWaterLightMap.value){
+    this._lods = this._lods || new THREE.Vector2();
+    //.rg the surface's mip, .ba the body's (never finer than 3): landSunVisibilityLod.
+    const lod = Math.max(sea.landShadowLod.value, 0.0);
+    this._lods.set(lod, Math.max(lod, 3.0));
+    this._copy(sea.landWaterLightMap.value, target, L.landWaterLightMap, false, 2, this._lods);
+  }
+};
+
+//TerrainOrthoPass draws its pack straight into layer 0 of its own array; the falls' shadow joins it.
+ARestlessOcean.Passes.PackedMapsPass.prototype._packOrtho = function(sea){
+  const pass = this.oceanGrid.terrainOrthoPass;
+  const target = pass && pass.packedRenderTarget;
+  if(!target) return;
+  this.uniforms.aroOrthoMaps.value = target.texture;
+  if(sea.fallShadowParams && sea.fallShadowParams.value.x > 0.5 && sea.fallShadowMap.value){
+    this._copy(sea.fallShadowMap.value, target, ARestlessOcean.Passes.PackedMapsPass.LAYERS.ortho.fallShadowMap);
+  }
+};
+
+//A pair of same-sized half-float targets, reallocated when their size changes.
+ARestlessOcean.Passes.PackedMapsPass.prototype._packPair = function(target, first, second){
+  const w = first.image.width, h = first.image.height;
+  if(!target || target.width !== w || target.height !== h){
+    if(target) target.dispose();
+    target = this._array(w, h, 2, {type: THREE.HalfFloatType});
+  }
+  this._copy(first, target, 0);
+  this._copy(second, target, 1);
+  return target;
+};
+
+ARestlessOcean.Passes.PackedMapsPass.prototype._packGBuffer = function(sea){
+  const color = sea.refractionColorTexture.value, normal = sea.gBufferNormal.value;
+  if(!color || !normal || !color.image || !(color.image.width > 0)) return;
+  this._gBuffer = this._packPair(this._gBuffer, color, normal);
+  this.uniforms.aroGBufferMaps.value = this._gBuffer.texture;
+};
+
+ARestlessOcean.Passes.PackedMapsPass.prototype._packUnderwater = function(sea){
+  const mirror = sea.underwaterReflectionTexture.value, above = sea.aboveWaterTransmissionTexture.value;
+  if(!mirror || !above) return;
+  this._underwater = this._packPair(this._underwater, mirror, above);
+  this.uniforms.aroUnderwaterMaps.value = this._underwater.texture;
+};
+
+//The image files, as each arrives. A page may swap in its own at any size: the array takes the
+//largest, and a smaller one is resampled up to it.
+ARestlessOcean.Passes.PackedMapsPass.prototype._packDetail = function(sea){
+  const L = ARestlessOcean.Passes.PackedMapsPass.LAYERS.detail;
+  let w = 0, h = 0;
+  for(const name in L){
+    const t = sea[name] && sea[name].value;
+    if(!t || !t.image) continue;
+    w = Math.max(w, t.image.width || 0);
+    h = Math.max(h, t.image.height || 0);
+  }
+  if(!(w > 0 && h > 0)) return;
+  if(!this._detail || this._detail.width < w || this._detail.height < h){
+    if(this._detail) this._detail.dispose();
+    this._detail = this._array(w, h, 3, {
+      type: THREE.UnsignedByteType,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      generateMipmaps: true,
+      anisotropy: 8
+    });
+    this.uniforms.aroDetailMaps.value = this._detail.texture;
+  }
+  for(const name in L) this._copyOnce(name, sea[name] && sea[name].value, this._detail, L[name]);
+};
+
+//a-land's skyline atlas and its sky visibility. Both are read at lod 0 inside their own texel
+//bounds (land-light.js), so each sits at 1:1 in the corner of a layer big enough for either.
+ARestlessOcean.Passes.PackedMapsPass.prototype._packLandLight = function(sea){
+  if(!sea.landLightOn) return;
+  const L = ARestlessOcean.Passes.PackedMapsPass.LAYERS.landLight;
+  const horizon = sea.landLightOn.value.x > 0.5 ? sea.landHorizonTex.value : null;
+  const ground = sea.landLightOn.value.y > 0.5 ? sea.landGroundTex.value : null;
+  if(!horizon && !ground) return;
+  let w = this._landLight ? this._landLight.width : 1, h = this._landLight ? this._landLight.height : 1;
+  for(const t of [horizon, ground]){
+    if(!t || !t.image) continue;
+    w = Math.max(w, t.image.width || 1);
+    h = Math.max(h, t.image.height || 1);
+  }
+  if(!this._landLight || this._landLight.width !== w || this._landLight.height !== h){
+    if(this._landLight) this._landLight.dispose();
+    this._landLight = this._array(w, h, 2, {type: THREE.HalfFloatType, format: THREE.RedFormat});
+    this.uniforms.aroLandLightMaps.value = this._landLight.texture;
+  }
+  this._copyOnce('landHorizonTex', horizon, this._landLight, L.landHorizonTex, '', true);
+  if(ground){
+    this._copyOnce('landGroundTex', ground, this._landLight, L.landGroundTex, '', true, 3);
+    this.uniforms.aroLandGroundSize.value.set(ground.image.width, ground.image.height);
+  }
+};
+
+//a-starry-sky keeps its two LUTs on the CPU as well, so joining them is an array copy, once.
+ARestlessOcean.Passes.PackedMapsPass.prototype._packScattering = function(sea){
+  const mie = sea.atmosphereMieInscattering && sea.atmosphereMieInscattering.value;
+  const rayleigh = sea.atmosphereRayleighInscattering && sea.atmosphereRayleighInscattering.value;
+  if(!mie || !rayleigh) return;
+  const key = mie.id + ':' + mie.version + ':' + rayleigh.id + ':' + rayleigh.version;
+  if(key === this._scatteringKey) return;
+  const a = mie.image, b = rayleigh.image;
+  if(!a || !b || !a.data || !b.data) return;
+  this._scatteringKey = key;
+  if(a.width !== b.width || a.height !== b.height || a.depth !== b.depth || a.data.length !== b.data.length){
+    console.error('[a-restless-ocean] the sky\'s Mie and Rayleigh LUTs differ in size, so they cannot share a texture unit.');
+    return;
+  }
+  const data = new a.data.constructor(a.data.length * 2);
+  data.set(a.data, 0);
+  data.set(b.data, a.data.length);
+  const texture = new THREE.Data3DTexture(data, a.width, a.height, a.depth * 2);
+  for(const property of ['format', 'type', 'internalFormat', 'colorSpace', 'minFilter', 'magFilter', 'wrapS', 'wrapT', 'wrapR', 'unpackAlignment']){
+    texture[property] = mie[property];
+  }
+  texture.needsUpdate = true;
+  if(this._scattering) this._scattering.dispose();
+  this._scattering = texture;
+  this.uniforms.aroScatteringMaps.value = texture;
+};
+
+ARestlessOcean.Passes.PackedMapsPass.prototype.stats = function(){
+  const size = function(t){ return t ? t.width + 'x' + t.height + 'x' + t.depth : null; };
+  return {copies: this.copies, field: size(this._field), gBuffer: size(this._gBuffer), detail: size(this._detail),
+          underwater: size(this._underwater), landLight: size(this._landLight), scattering: !!this._scattering};
+};
+
+ARestlessOcean.Passes.PackedMapsPass.prototype.dispose = function(){
+  for(const name of ['_field', '_gBuffer', '_detail', '_underwater', '_landLight', '_scattering']){
+    if(this[name]) this[name].dispose();
+    this[name] = null;
+  }
+  for(const name in this.uniforms){
+    if(name.indexOf('Maps') >= 0) this.uniforms[name].value = null;
+  }
+  this._keys = {};
+  this._scatteringKey = '';
+  this._material.dispose();
+  this._quad.geometry.dispose();
+};
 
 //── WaterTileDecodePass ────────────────────────────────────────────────────
 //
@@ -23116,7 +23528,10 @@ ARestlessOcean.ShoreReflection.GLSL = (function(){
   return [
     '//── ShoreReflection (spliced from shore-reflection-pass.js — edit it THERE) ──',
     'uniform float shoreReflectionEnabled;',
+    ARestlessOcean.WATER_MAP_GLSL || '',
+    '#ifndef ARO_PACKED_MAPS',
     'uniform sampler2D shoreReflectionMap;',
+    '#endif',
     'uniform vec2 shoreReflectionCenter;',
     'uniform float shoreReflectionHalfWidth;',
     'uniform float shoreReflectionCell;',
@@ -23127,7 +23542,7 @@ ARestlessOcean.ShoreReflection.GLSL = (function(){
     '  float m = max(abs(d.x), abs(d.y));',
     '  if(m >= 1.0) return 0.0;',
     '  float edge = 1.0 - smoothstep(' + SR.EDGE_FADE_START.toFixed(6) + ', 1.0, m);',
-    '  return edge * shoreReflectionHeightScale * texture2D(shoreReflectionMap, d * 0.5 + 0.5).r;',
+    '  return edge * shoreReflectionHeightScale * aroMap(shoreReflectionMap, d * 0.5 + 0.5).r;',
     '}',
     'vec2 shoreReflectionSlopeAt(vec2 xz){',
     '  if(shoreReflectionEnabled < 0.5) return vec2(0.0);',
@@ -24115,7 +24530,10 @@ ARestlessOcean.DynamicWaves.GLSL = (function(){
     '//── DynamicWaves (spliced from dynamic-waves-pass.js — edit it THERE) ──',
     DW.FALL_RINGS_GLSL,
     'uniform float dynamicWavesEnabled;',
+    ARestlessOcean.WATER_MAP_GLSL || '',
+    '#ifndef ARO_PACKED_MAPS',
     'uniform sampler2D dynamicWavesMap;',
+    '#endif',
     'uniform vec2 dynamicWavesCenter;',
     'uniform float dynamicWavesHalfWidth;',
     'uniform float dynamicWavesCell;',
@@ -24128,7 +24546,7 @@ ARestlessOcean.DynamicWaves.GLSL = (function(){
     '  float m = max(abs(d.x), abs(d.y));',
     '  if(m >= 1.0) return 0.0;',
     '  float edge = 1.0 - smoothstep(' + DW.EDGE_FADE_START.toFixed(6) + ', 1.0, m);',
-    '  return edge * dynamicWavesScale * texture2D(dynamicWavesMap, d * 0.5 + 0.5).r;',
+    '  return edge * dynamicWavesScale * aroMap(dynamicWavesMap, d * 0.5 + 0.5).r;',
     '}',
     //Central differences one cell apart: the fragment has no varyings to spare.
     'vec2 dwFieldSlopeAt(vec2 xz){',
@@ -24167,7 +24585,7 @@ ARestlessOcean.DynamicWaves.GLSL = (function(){
     '  float m = max(abs(d.x), abs(d.y));',
     '  if(m >= 1.0) return 0.0;',
     '  float edge = 1.0 - smoothstep(' + DW.EDGE_FADE_START.toFixed(6) + ', 1.0, m);',
-    '  return edge * clamp(texture2D(dynamicWavesMap, d * 0.5 + 0.5).b, 0.0, 1.0);',
+    '  return edge * clamp(aroMap(dynamicWavesMap, d * 0.5 + 0.5).b, 0.0, 1.0);',
     '}',
     //What the consumers call: the simulated field plus the waterfalls' rings.
     'vec2 dynamicWavesSlopeAt(vec2 xz){ return dwFieldSlopeAt(xz) + fallRingsSlopeAt(xz); }',
@@ -25150,9 +25568,8 @@ ARestlessOcean.Passes.FlowFoamPass.prototype.dispose = function(){
 //exactly as it does on the seabed, and without it a lake and the creek running
 //into it lit their beds differently.
 //
-//The budget line this used to carry ("31 of 32 texture units") is also out of
-//date. Phase 10 collapsed the six cascade maps and the four ocean-CSM cascades
-//into two sampler2DArrays; the still-water ocean program measures 22 of 32 now.
+//TEXTURE UNITS: this is the program with none to spare, 16 of 16 with a-starry-sky on the
+//page (flowWaveProfile is the one it adds). See packed-maps-pass.js before giving it a map.
 //
 //GEOMETRY AND LOD (declared here, per the cross-cutting rules)
 //  inner 0.25 m cells over ±16 m (Phase 8e: rings and wakes lift the creek near the
@@ -26015,28 +26432,28 @@ ARestlessOcean.Passes.WaterfallSheetPass.STRANDS_PER_TICK = 2;   //~0.85 ms each
 ARestlessOcean.Passes.WaterfallSheetPass.WIND_RETRACE = 0.5;
 //The creek-material uniforms the sheet aliases (see the header).
 ARestlessOcean.Passes.WaterfallSheetPass.SHARED_UNIFORMS = [
+  //Not here: the maps packed into arrays, which every water material shares already (PackedMapsPass.attach).
   'brightestDirectionalLight', 'brightestDirectionalLightDirection', 'skyAmbientColor',
   'waterAbsorption', 'waterScattering', 'waterSurfaceY', 'specBoost', 'foamHueKeep', 't',
   'sunShadowMap', 'sunShadowMatrix', 'sunShadowMapSize', 'sunShadowRadius', 'sunShadowBias', 'sunShadowEnabled',
-  'refractionLinearDepth', 'refractionColorTexture', 'gBufferNormal', 'refractionDepthTexture',
+  'refractionLinearDepth', 'refractionDepthTexture',
   'inverseProjectionMatrix', 'inverseViewMatrix', 'screenResolution',
-  'cameraNearFar', 'ssrViewMatrix', 'ssrProjectionMatrix', 'ssrMaxSteps', 'blueNoiseTexture',
+  'cameraNearFar', 'ssrViewMatrix', 'ssrProjectionMatrix', 'ssrMaxSteps',
   'meteringSurveyTexture', 'meteringSurveyValid', 'underwaterFactor',
-  'atmosphereTransmittance', 'atmosphereMieInscattering', 'atmosphereRayleighInscattering',
   'atmSunPosition', 'atmMoonPosition', 'atmSunHorizonFade', 'atmMoonHorizonFade',
   'atmScatteringSunIntensity', 'atmScatteringMoonIntensity', 'atmMoonLightColor',
   'atmCameraHeight', 'atmDistanceScale',
-  'waterFieldCascade0', 'waterFieldCascadeCenter', 'waterFieldCascadeHalfWidth',
-  'causticMap', 'causticIntensityMultiplier',
+  'waterFieldCascadeCenter', 'waterFieldCascadeHalfWidth',
+  'causticIntensityMultiplier',
   //Ring 0's corridor objects, which _streamCorridors fills: the sheet evaluates the creek's
   //step-aside rule with the very same boxes.
   'fallCorridorA', 'fallCorridorB', 'fallCorridorCount',
-  'foamOpacityMap', 'foamNormalMap', 'flowWaveProfile', 'flowRippleScale',
+  'flowWaveProfile', 'flowRippleScale',
   //The land's skyline and sky visibility (field/land-light.js): the cliff's shadow and the gorge's sky.
-  'landHorizonTex', 'landHorizonAtlas', 'landHorizonFrame', 'landHorizonParams', 'landGroundTex', 'landGroundFrame', 'landLightOn',
+  'landHorizonAtlas', 'landHorizonFrame', 'landHorizonParams', 'landGroundFrame', 'landLightOn',
   'ambientPiFix',
   //The falls' shadow (passes/waterfall-shadow-pass.js).
-  'fallShadowMap', 'fallShadowMatrix', 'fallShadowParams'
+  'fallShadowMatrix', 'fallShadowParams'
 ];
 
 ARestlessOcean.Passes.WaterfallSheetPass.prototype.init = function(scene){
@@ -26044,6 +26461,7 @@ ARestlessOcean.Passes.WaterfallSheetPass.prototype.init = function(scene){
   const def = ARestlessOcean.Materials.Ocean.waterfallSheetMaterial;
   const og = this.oceanGrid;
   const uniforms = ARestlessOcean.cloneUniforms(def.uniforms);
+  if(og.packedMapsPass) og.packedMapsPass.attach(uniforms);
   const flow = og.flowSurfacePass && og.flowSurfacePass.material;
   if(flow){
     for(let i = 0; i < WS.SHARED_UNIFORMS.length; ++i){
@@ -26053,7 +26471,7 @@ ARestlessOcean.Passes.WaterfallSheetPass.prototype.init = function(scene){
   }
   this.material = new THREE.ShaderMaterial({
     uniforms: uniforms,
-    vertexShader: def.vertexShader,
+    vertexShader: ARestlessOcean.splicePackedMaps(def.vertexShader),
     fragmentShader: ARestlessOcean.spliceWorldLighting(ARestlessOcean.spliceLandLight(def.fragmentShader(false, null, !!og.causticsEnabled)), uniforms),
     transparent: true,
     //Writes depth: from above the lip the tongue must hide the fall behind it (one mesh,
@@ -26372,7 +26790,7 @@ ARestlessOcean.Passes.WaterfallShadowPass = function(oceanGrid, sheetPass){
 //is not loaded: ARestlessOcean.spliceLandLight).
 ARestlessOcean.Passes.WaterfallShadowPass.GLSL = [
   '//── The falls\' shadow (passes/waterfall-shadow-pass.js) ──',
-  'uniform sampler2D fallShadowMap;   //RGB transmittance through the sheets, A nearest sheet depth toward the light',
+  '//fallShadowMap (packed, passes/packed-maps-pass.js): RGB transmittance through the sheets, A nearest sheet depth toward the light',
   'uniform mat4 fallShadowMatrix;     //world -> [0,1] map uv and depth',
   'uniform vec2 fallShadowParams;     //(on, depth bias in map units)',
   'float fallShadowAt(vec3 p){',
@@ -26380,7 +26798,7 @@ ARestlessOcean.Passes.WaterfallShadowPass.GLSL = [
   '  vec4 c = fallShadowMatrix * vec4(p, 1.0);',
   '  vec3 s = c.xyz / c.w;',
   '  if(any(lessThan(s, vec3(0.0))) || any(greaterThan(s, vec3(1.0)))) return 1.0;',
-  '  vec4 m = textureLod(fallShadowMap, s.xy, 0.0);',
+  '  vec4 m = aroOrtho(fallShadowMap, s.xy);',
   '  return s.z > m.a + fallShadowParams.y ? m.r : 1.0;',
   '}'
 ].join('\n');
@@ -26600,18 +27018,18 @@ ARestlessOcean.Passes.WaterfallMistPass.solarElevation = function(og){
 };
 //The flowing material's uniforms the mist aliases (see the header).
 ARestlessOcean.Passes.WaterfallMistPass.SHARED_UNIFORMS = [
+  //Not here: the maps packed into arrays, which every water material shares already (PackedMapsPass.attach).
   'brightestDirectionalLight', 'brightestDirectionalLightDirection', 'skyAmbientColor', 't',
   'sunShadowMap', 'sunShadowMatrix', 'sunShadowMapSize', 'sunShadowRadius', 'sunShadowBias', 'sunShadowEnabled',
   'refractionDepthTexture', 'inverseProjectionMatrix', 'screenResolution', 'underwaterFactor',
-  'atmosphereTransmittance', 'atmosphereMieInscattering', 'atmosphereRayleighInscattering',
   'atmSunPosition', 'atmMoonPosition', 'atmSunHorizonFade', 'atmMoonHorizonFade',
   'atmScatteringSunIntensity', 'atmScatteringMoonIntensity', 'atmMoonLightColor',
   'atmCameraHeight', 'atmDistanceScale',
   //The land's skyline and sky visibility (field/land-light.js): the cliff's shadow and the gorge's sky.
-  'landHorizonTex', 'landHorizonAtlas', 'landHorizonFrame', 'landHorizonParams', 'landGroundTex', 'landGroundFrame', 'landLightOn',
+  'landHorizonAtlas', 'landHorizonFrame', 'landHorizonParams', 'landGroundFrame', 'landLightOn',
   'ambientPiFix',
   //The falls' shadow (passes/waterfall-shadow-pass.js).
-  'fallShadowMap', 'fallShadowMatrix', 'fallShadowParams'
+  'fallShadowMatrix', 'fallShadowParams'
 ];
 
 ARestlessOcean.Passes.WaterfallMistPass.prototype.init = function(scene){
@@ -26619,6 +27037,7 @@ ARestlessOcean.Passes.WaterfallMistPass.prototype.init = function(scene){
   const def = ARestlessOcean.Materials.Ocean.waterfallMistMaterial;
   const og = this.oceanGrid;
   const uniforms = ARestlessOcean.cloneUniforms(def.uniforms);
+  if(og.packedMapsPass) og.packedMapsPass.attach(uniforms);
   const flow = og.flowSurfacePass && og.flowSurfacePass.material;
   if(flow){
     for(let i = 0; i < WM.SHARED_UNIFORMS.length; ++i){
@@ -26836,6 +27255,7 @@ ARestlessOcean.Passes.WaterfallSplashPass.prototype.init = function(scene){
   const def = ARestlessOcean.Materials.Ocean.waterfallSplashMaterial;
   const og = this.oceanGrid;
   const uniforms = ARestlessOcean.cloneUniforms(def.uniforms);
+  if(og.packedMapsPass) og.packedMapsPass.attach(uniforms);
   const flow = og.flowSurfacePass && og.flowSurfacePass.material;
   //The flowing material's uniforms the mist aliases are the ones the splash needs too.
   const shared = ARestlessOcean.Passes.WaterfallMistPass.SHARED_UNIFORMS;
@@ -27218,6 +27638,7 @@ ARestlessOcean.Passes.WaterfallCloudPass.prototype.init = function(scene){
   const def = ARestlessOcean.Materials.Ocean.waterfallCloudMaterial;
   const og = this.oceanGrid;
   const uniforms = ARestlessOcean.cloneUniforms(def.uniforms);
+  if(og.packedMapsPass) og.packedMapsPass.attach(uniforms);
   const flow = og.flowSurfacePass && og.flowSurfacePass.material;
   const shared = ARestlessOcean.Passes.WaterfallMistPass.SHARED_UNIFORMS;
   if(flow){
@@ -30278,11 +30699,9 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
   this.time = 0.0;
   this.causticMap;
   this.foamColorMap;
-  this.foamOpacityMap;
   this.foamNormalMap;
   this.foamRenderMap;
   this.exclusionMap;
-  this.terrainOrthoMap;
   this.windVelocity = data.wind_velocity;
   this.atmosphericPerspectiveEnabled = data.atmospheric_perspective_enabled;
   this.atmosphericPerspectiveDistanceScale = data.atmospheric_perspective_distance_scale;
@@ -30379,20 +30798,16 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     texture.colorSpace = THREE.LinearSRGBColorSpace;
     texture.anisotropy = 8;
     texture.format = THREE.RGBAFormat;
-    self.foamOpacityMap = texture;
   }, function(err){
     console.error(err);
   });
 
-  //THE FOAM MASK RIDES IN THE COLOUR MAP'S ALPHA. The water program was at 33 of
-  //the 32 texture units a device guarantees once a-starry-sky's clouds came in, and
-  //a program over the limit does not link. The colour map is RGB and the mask is one
-  //channel at the same size, so they pack with nothing lost, and the water samples
-  //one map where it sampled two (water-shader.glsl foamDiffuseMap). Alpha is never
+  //THE FOAM MASK RIDES IN THE COLOUR MAP'S ALPHA. The colour map is RGB and the mask is one
+  //channel at the same size, so they pack with nothing lost, and the water and the waterfall
+  //sheet sample one map where they sampled two (water-shader.glsl foamDiffuseMap). Alpha is never
   //sRGB-decoded, so the mask stays linear in an sRGB texture. Packed through
   //getImageData into a DataTexture, never by drawing alpha into a canvas: a canvas
   //stores premultiplied colour and would darken the foam where the mask is thin.
-  //foamOpacityMap stays loaded for the waterfall sheet, which still reads it.
   Promise.all([foamColorPromise, foamOpacityPromise]).then(function(textures){
     const colorImage = textures[0].image;
     const maskImage = textures[1].image;
@@ -31308,7 +31723,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
   //FlowSurfacePass draws creeks with — FFT, ocean CSM and cascade debug compiled
   //out. Substituted here rather than in the template, like $horizon_skirt.
   function buildVertexShader(atmEnabled, skirt, flowing){
-    return ARestlessOcean.Materials.Ocean.waterMaterial.vertexShader
+    return ARestlessOcean.splicePackedMaps(ARestlessOcean.Materials.Ocean.waterMaterial.vertexShader)
       .replace(/\$atmospheric_perspective_enabled/g, atmEnabled ? '1' : '0')
       .replace(/\$horizon_skirt/g, skirt ? '1' : '0')
       .replace(/\$flowing_water/g, flowing ? '1' : '0')
@@ -31373,6 +31788,14 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
         + 'float dynamicWavesMeshCellAt(vec2 xz, vec2 camXZ){ return 0.0; }\nfloat dynamicWavesVertexHeightAt(vec2 xz, float cell){ return 0.0; }\n'
         + 'float dynamicWavesFoamAt(vec2 xz){ return 0.0; }';
   }
+  //The maps the water and waterfall shaders sample, packed into array textures: 16 texture units is all
+  //WebGL2 promises and all Windows has. Every water material shares its uniform objects BY REFERENCE,
+  //so each clone below re-attaches them.
+  if(!ARestlessOcean.Passes || !ARestlessOcean.Passes.PackedMapsPass){
+    throw new Error('[a-restless-ocean] passes/packed-maps-pass.js is not loaded. A page that lists the source ' +
+      'files one by one must load it before ocean-grid.js.');
+  }
+  this.packedMapsPass = new ARestlessOcean.Passes.PackedMapsPass(this);
   const vertexShaderSource = buildVertexShader(atmosphereReady, false);
   this.oceanMaterial = new THREE.ShaderMaterial({
     vertexShader: vertexShaderSource,
@@ -31396,6 +31819,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
   //a cross-body stomp with two. See ARestlessOcean.cloneUniforms for the array
   //deep-clone that UniformsUtils.clone does not do.
   this.oceanMaterial.uniforms = ARestlessOcean.cloneUniforms(ARestlessOcean.Materials.Ocean.waterMaterial.uniforms);
+  this.packedMapsPass.attach(this.oceanMaterial.uniforms);
   //Phase 2 WaveMask uniforms. Defined in ocean-wave-field.js next to the GLSL
   //they feed, rather than in the template, so the three consumers (this
   //material, the CSM caster, the height bake) share one declaration.
@@ -31611,6 +32035,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       //than deep-cloning them — so re-clone the uniforms properly on top.
       const tileMaterial = self.oceanMaterial.clone();
       tileMaterial.uniforms = ARestlessOcean.cloneUniforms(self.oceanMaterial.uniforms);
+      self.packedMapsPass.attach(tileMaterial.uniforms);
       const mesh = new THREE.InstancedMesh(geometry, tileMaterial, instanceCount[key]);
       mesh.frustumCulled = false;
       //Sit above the horizon skirt (renderOrder 1) so FFT ocean overwrites the
@@ -31752,6 +32177,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     const skirtMaterial = self.oceanMaterial.clone();
     //Same array deep-clone as the tile materials above.
     skirtMaterial.uniforms = ARestlessOcean.cloneUniforms(self.oceanMaterial.uniforms);
+    self.packedMapsPass.attach(skirtMaterial.uniforms);
     skirtMaterial.depthTest = true;
     skirtMaterial.depthWrite = false;
     skirtMaterial.fog = true;
@@ -31827,6 +32253,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
   this.createFlowingWaterMaterial = function(){
     const mat = self.oceanMaterial.clone();
     mat.uniforms = ARestlessOcean.cloneUniforms(self.oceanMaterial.uniforms);
+    self.packedMapsPass.attach(mat.uniforms);
     applyStaticWaterUniforms(mat.uniforms);
     const atmReady = !!(self.atmosphericPerspectiveEnabled && self.atmosphereFunctionsGLSL);
     mat.vertexShader = buildVertexShader(atmReady, false, true);
@@ -32252,7 +32679,8 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
 
 
   //── The texture-unit gate ───────────────────────────────────────────────────
-  //WebGL2 only guarantees MAX_TEXTURE_IMAGE_UNITS >= 16. A program that asks for
+  //WebGL2 only guarantees MAX_TEXTURE_IMAGE_UNITS >= 16, and 16 is all Windows offers
+  //(PackedMapsPass is how the water fits). A program that asks for
   //more than the device offers does not LINK, and three reports that once and
   //then goes quiet — so the ocean simply does not draw and nothing says why.
   //This counts the real number on the linked program and says so out loud.
@@ -32495,6 +32923,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
     //the in/out transition is invisible. Pure overhead above water, so skip.
     if(self._wasUnderwater && self.reflectionPass){
       self.reflectionPass.tick({scene: scene, camera: sceneCamera});
+      self._reflectionPairDrawn = true;
     }
 
 
@@ -32515,11 +32944,10 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       });
       //foamRenderMap / exclusionMap always point at their (persistent) textures,
       //whether or not the pass re-rendered this frame. The water itself reads neither:
-      //it samples terrainOrthoMap, the pass's packed copy of both (one texture unit, not
-      //two; see TerrainOrthoPass's header).
+      //it samples terrainOrthoMap, the pass's packed copy of both (PackedMapsPass binds it;
+      //see TerrainOrthoPass's header).
       this.foamRenderMap = self.terrainOrthoPass.foamRenderTarget.texture;
       this.exclusionMap = self.terrainOrthoPass.exclusionRenderTarget.texture;
-      this.terrainOrthoMap = self.terrainOrthoPass.packedRenderTarget.texture;
     }
 
     //Re-assert the analytic twin's level provider (a wind change rebuilds the
@@ -33370,6 +33798,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
 
     self._syncSunShadowSampler();
     const worldLightingUniforms = self.worldLighting ? self.worldLighting.uniforms : null;
+    let seaUniforms = null, flowUniforms = null;
     for(let i = 0, numKeys = oceanGridInstanceKeys.length; i < numKeys; ++i){
       const uniformsRef = oceanPatchGeometryInstances[oceanGridInstanceKeys[i]].material.uniforms;
       //The sky's own uniform objects, by reference (see _adoptWorldLighting). A tile added
@@ -33387,7 +33816,10 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       if(self.mouthPlumePass) self.mouthPlumePass.writeUniforms(uniformsRef);
       ARestlessOcean.FlowHandoff.writeUniforms(uniformsRef, flowHandoffState);
       //The flowing surface carries no breakers or shore reflection of its own.
-      if(oceanPatchGeometryInstances[oceanGridInstanceKeys[i]].userData.flowingWater){
+      const isFlowing = !!oceanPatchGeometryInstances[oceanGridInstanceKeys[i]].userData.flowingWater;
+      if(isFlowing) flowUniforms = flowUniforms || uniformsRef;
+      else seaUniforms = seaUniforms || uniformsRef;
+      if(isFlowing){
         if(uniformsRef.shoreBreakerEnabled) uniformsRef.shoreBreakerEnabled.value = 0.0;
         if(uniformsRef.shoreReflectionEnabled) uniformsRef.shoreReflectionEnabled.value = 0.0;
       }
@@ -33457,9 +33889,7 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       uniformsRef.specFalloffFarDist.value = self.specFalloffFarDist;
       uniformsRef.foamStartLevel.value = self.foamStart;
       uniformsRef.foamDiffuseMap.value = self.foamColorMap;
-      uniformsRef.foamOpacityMap.value = self.foamOpacityMap;
       uniformsRef.foamNormalMap.value = self.foamNormalMap;
-      uniformsRef.terrainOrthoMap.value = self.terrainOrthoMap;
       uniformsRef.baseHeightOffset.value = self.heightOffset;
       //WaterField cascades (Phase 1b) — see water-shader.glsl's waterFieldLevelAt.
       if(self.waterFieldPass && self.waterFieldPass.cascades.length === 3){
@@ -33648,6 +34078,15 @@ ARestlessOcean.OceanGrid = function(scene, renderer, camera, parentComponent){
       //Blue noise dithering — always update time, texture comes from sky if available
       uniformsRef.blueNoiseTime.value = performance.now();
     }
+
+    //Copy what the loop just bound into the arrays the water shaders sample. After the loop, because
+    //it reads the uniforms; before the main render, which is the only one that draws them.
+    self.packedMapsPass.tick({
+      sea: seaUniforms || flowUniforms,
+      flow: flowUniforms,
+      underwaterRendered: self._reflectionPairDrawn === true
+    });
+    self._reflectionPairDrawn = false;
 
     //Horizon skirt follows the camera in XZ and sits at the FFT ocean's rest
     //plane (heightOffset) so it is coplanar with the clipmap. Pinning it at
