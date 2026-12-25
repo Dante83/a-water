@@ -45,7 +45,7 @@ a névoa subaquática correspondente. Veja [Integração com o céu](#sky-integr
 
 ## Instalação
 
-Copie `dist/a-restless-ocean.v0.3.1.min.js` para o seu projeto, e copie o conteúdo da
+Copie `dist/a-restless-ocean.v0.3.2.min.js` para o seu projeto, e copie o conteúdo da
 pasta `assets/` para `image-dir/a-water-assets/`. São as texturas de espuma e o mapa de cáusticas — elas devem
 estar acessíveis em `./image-dir/a-water-assets/` em relação ao seu arquivo HTML, ou você pode
 apontar para outro lugar com `<ocean-assets-dir>` (veja [Assets](#assets)).
@@ -56,7 +56,7 @@ Compilando a partir do código-fonte: a versão fica em `src/python/version.txt`
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **Com o [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — fortemente recomendado;
@@ -65,7 +65,7 @@ veja [Pré-requisitos](#prerequisites). Carregue-o antes do oceano e depois cone
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

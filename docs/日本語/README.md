@@ -38,7 +38,7 @@ A-Restless-Ocean（旧名 *a-water*）は、[A-Frame Web Framework](https://afra
 
 ## インストール
 
-`dist/a-restless-ocean.v0.3.1.min.js` をプロジェクトにコピーし、`assets/` フォルダの中身を `image-dir/a-water-assets/` にコピーします。これらは泡のテクスチャとコースティクスマップです。HTML ファイルからの相対パスで `./image-dir/a-water-assets/` に到達できる必要があります。別の場所を使う場合は `<ocean-assets-dir>` で指定できます（[アセット](#assets) を参照）。
+`dist/a-restless-ocean.v0.3.2.min.js` をプロジェクトにコピーし、`assets/` フォルダの中身を `image-dir/a-water-assets/` にコピーします。これらは泡のテクスチャとコースティクスマップです。HTML ファイルからの相対パスで `./image-dir/a-water-assets/` に到達できる必要があります。別の場所を使う場合は `<ocean-assets-dir>` で指定できます（[アセット](#assets) を参照）。
 
 ソースからのビルド: バージョンは `src/python/version.txt`（中身は `0.3.1` のみ）にあります。これを編集して `python3 src/python/make-combined.py` を実行します。バージョン付きの `.js`/`.min.js` を書き出し、安定版の `.master.js`/`.master.min.js` のコピーを上書きし、前のバージョンのファイルを `dist/` から削除します。
 
@@ -46,7 +46,7 @@ A-Restless-Ocean（旧名 *a-water*）は、[A-Frame Web Framework](https://afra
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) と併用** — 強く推奨します。
@@ -55,7 +55,7 @@ A-Restless-Ocean（旧名 *a-water*）は、[A-Frame Web Framework](https://afra
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

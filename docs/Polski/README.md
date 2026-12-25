@@ -46,7 +46,7 @@ i dopasowaną mgłę podwodną. Zobacz [Integracja z niebem](#sky-integration).
 
 ## Instalacja
 
-Skopiuj `dist/a-restless-ocean.v0.3.1.min.js` do swojego projektu, a zawartość folderu
+Skopiuj `dist/a-restless-ocean.v0.3.2.min.js` do swojego projektu, a zawartość folderu
 `assets/` do `image-dir/a-water-assets/`. Są to tekstury piany i mapa kaustyk — muszą być
 dostępne pod `./image-dir/a-water-assets/` względem Twojego pliku HTML, albo możesz wskazać
 inne miejsce za pomocą `<ocean-assets-dir>` (zobacz [Zasoby](#assets)).
@@ -60,7 +60,7 @@ poprzedniej wersji z `dist/`.
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **Z [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — zdecydowanie zalecane;
@@ -69,7 +69,7 @@ zobacz [Wymagania wstępne](#prerequisites). Załaduj je przed oceanem, a potem 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

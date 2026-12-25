@@ -46,7 +46,7 @@ la niebla submarina acorde. Consulta [Integración con el cielo](#sky-integratio
 
 ## Instalación
 
-Copia `dist/a-restless-ocean.v0.3.1.min.js` en tu proyecto, y copia el contenido de la carpeta
+Copia `dist/a-restless-ocean.v0.3.2.min.js` en tu proyecto, y copia el contenido de la carpeta
 `assets/` en `image-dir/a-water-assets/`. Estas son las texturas de espuma y el mapa de cáusticas; deben
 ser accesibles en `./image-dir/a-water-assets/` relativo a tu archivo HTML, o puedes
 apuntar a otro lugar con `<ocean-assets-dir>` (consulta [Recursos](#assets)).
@@ -57,7 +57,7 @@ Compilar desde el código fuente: la versión está en `src/python/version.txt` 
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **Con [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — muy recomendado;
@@ -66,7 +66,7 @@ consulta [Requisitos previos](#prerequisites). Cárgalo antes del océano y lueg
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

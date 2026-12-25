@@ -46,7 +46,7 @@ Unterwassernebel. Siehe [Himmelsintegration](#sky-integration).
 
 ## Installation
 
-Kopiere `dist/a-restless-ocean.v0.3.1.min.js` in dein Projekt und kopiere den Inhalt des
+Kopiere `dist/a-restless-ocean.v0.3.2.min.js` in dein Projekt und kopiere den Inhalt des
 Ordners `assets/` nach `image-dir/a-water-assets/`. Dies sind die Schaumtexturen und die Kaustik-Map – sie müssen
 unter `./image-dir/a-water-assets/` relativ zu deiner HTML-Datei erreichbar sein, oder du gibst mit
 `<ocean-assets-dir>` einen anderen Ort an (siehe [Assets](#assets)).
@@ -57,7 +57,7 @@ Aus dem Quellcode bauen: Die Version steht in `src/python/version.txt` (nur `0.3
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **Mit [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** – dringend empfohlen;
@@ -66,7 +66,7 @@ siehe [Voraussetzungen](#prerequisites). Lade es vor dem Ozean und verbinde die 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

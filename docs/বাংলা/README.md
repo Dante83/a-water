@@ -34,7 +34,7 @@ A-Restless-Ocean (আগের নাম *a-water*) হলো [A-Frame Web Frame
 
 ## ইনস্টল করা
 
-`dist/a-restless-ocean.v0.3.1.min.js` আপনার প্রজেক্টে কপি করুন, এবং `assets/` ফোল্ডারের বিষয়বস্তু `image-dir/a-water-assets/`-এ কপি করুন। এগুলো হলো ফেনার টেক্সচার ও ক্যাস্টিক ম্যাপ — এগুলো আপনার HTML ফাইলের সাপেক্ষে `./image-dir/a-water-assets/`-এ পৌঁছানো যেতে হবে, অথবা `<ocean-assets-dir>` দিয়ে অন্য কোথাও নির্দেশ করতে পারেন (দেখুন [Assets](#assets))।
+`dist/a-restless-ocean.v0.3.2.min.js` আপনার প্রজেক্টে কপি করুন, এবং `assets/` ফোল্ডারের বিষয়বস্তু `image-dir/a-water-assets/`-এ কপি করুন। এগুলো হলো ফেনার টেক্সচার ও ক্যাস্টিক ম্যাপ — এগুলো আপনার HTML ফাইলের সাপেক্ষে `./image-dir/a-water-assets/`-এ পৌঁছানো যেতে হবে, অথবা `<ocean-assets-dir>` দিয়ে অন্য কোথাও নির্দেশ করতে পারেন (দেখুন [Assets](#assets))।
 
 সোর্স থেকে বিল্ড করা: সংস্করণ থাকে `src/python/version.txt`-এ (শুধু `0.3.1`)। এটি সম্পাদনা করে `python3 src/python/make-combined.py` চালান। এটি সংস্করণযুক্ত `.js`/`.min.js` লেখে, স্থিতিশীল `.master.js`/`.master.min.js` কপিগুলো ওভাররাইট করে, এবং `dist/` থেকে আগের সংস্করণের ফাইলগুলো সরিয়ে দেয়।
 
@@ -42,7 +42,7 @@ A-Restless-Ocean (আগের নাম *a-water*) হলো [A-Frame Web Frame
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky)-এর সাথে** — দৃঢ়ভাবে সুপারিশকৃত; দেখুন [Prerequisites](#prerequisites)। সাগরের আগে এটি লোড করুন, তারপর দুটো যুক্ত করুন:
@@ -50,7 +50,7 @@ A-Restless-Ocean (আগের নাম *a-water*) হলো [A-Frame Web Frame
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

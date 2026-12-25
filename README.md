@@ -46,7 +46,7 @@ underwater fog. See [Sky integration](#sky-integration).
 
 ## Installing
 
-Copy `dist/a-restless-ocean.v0.3.1.min.js` into your project, and copy the contents of the
+Copy `dist/a-restless-ocean.v0.3.2.min.js` into your project, and copy the contents of the
 `assets/` folder into `image-dir/a-water-assets/`. These are the foam textures and caustic map — they must
 be reachable at `./image-dir/a-water-assets/` relative to your HTML file, or you can
 point somewhere else with `<ocean-assets-dir>` (see [Assets](#assets)).
@@ -57,7 +57,7 @@ Building from source: the version lives in `src/python/version.txt` (just `0.3.1
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **With [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — strongly recommended;
@@ -66,7 +66,7 @@ see [Prerequisites](#prerequisites). Load it before the ocean, then wire them to
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

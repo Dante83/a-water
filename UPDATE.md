@@ -1,10 +1,8 @@
-**Next version**
+**Version 0.3.2**
 
 * Brought every water and waterfall shader down to **16 texture units** or fewer, from over 30.
   Browsers on Windows offer exactly 16, so the water could not be drawn there. The maps are
   packed into array textures by the new `PackedMapsPass`, and the water looks the same.
-* A page that loads the source files one by one, rather than a build from `dist/`, must add
-  `ocean-system/passes/packed-maps-pass.js` before `ocean-grid.js`.
 
 **Version 0.3.1**
 

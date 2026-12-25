@@ -39,7 +39,7 @@ A-Restless-Ocean (المعروف سابقاً باسم *a-water*) هو **محي�
 
 ## التثبيت
 
-انسخ `dist/a-restless-ocean.v0.3.1.min.js` إلى مشروعك، وانسخ محتويات مجلد `assets/` إلى `image-dir/a-water-assets/`. هذه هي قوام الرغوة وخريطة أشعة الكاوستيك — ويجب أن تكون متاحة عبر `./image-dir/a-water-assets/` نسبةً إلى ملف HTML الخاص بك، أو يمكنك الإشارة إلى مكان آخر عبر `<ocean-assets-dir>` (انظر [الأصول](#assets)).
+انسخ `dist/a-restless-ocean.v0.3.2.min.js` إلى مشروعك، وانسخ محتويات مجلد `assets/` إلى `image-dir/a-water-assets/`. هذه هي قوام الرغوة وخريطة أشعة الكاوستيك — ويجب أن تكون متاحة عبر `./image-dir/a-water-assets/` نسبةً إلى ملف HTML الخاص بك، أو يمكنك الإشارة إلى مكان آخر عبر `<ocean-assets-dir>` (انظر [الأصول](#assets)).
 
 البناء من المصدر: يوجد الإصدار في `src/python/version.txt` (وهو `0.3.1` فقط). عدّله ثم شغّل `python3 src/python/make-combined.py`. يكتب هذا ملفات `.js`/`.min.js` المرقمة بالإصدار، ويستبدل نسخ `.master.js`/`.master.min.js` الثابتة، ويزيل ملفات الإصدار السابق من `dist/`.
 
@@ -47,7 +47,7 @@ A-Restless-Ocean (المعروف سابقاً باسم *a-water*) هو **محي�
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **مع [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — يوصى بشدة؛
@@ -56,7 +56,7 @@ A-Restless-Ocean (المعروف سابقاً باسم *a-water*) هو **محي�
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

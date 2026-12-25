@@ -44,7 +44,7 @@ a-starry-sky ہی اسے اپنی بہترین شکل دیتا ہے: یہ سور
 
 ## انسٹالیشن
 
-`dist/a-restless-ocean.v0.3.1.min.js` کو اپنے پروجیکٹ میں کاپی کریں، اور `assets/` فولڈر کے مواد کو
+`dist/a-restless-ocean.v0.3.2.min.js` کو اپنے پروجیکٹ میں کاپی کریں، اور `assets/` فولڈر کے مواد کو
 `image-dir/a-water-assets/` میں کاپی کریں۔ یہ جھاگ کی ٹیکسچرز اور کاسٹِک میپ ہیں — یہ آپ کی HTML فائل کے حوالے سے
 `./image-dir/a-water-assets/` پر قابلِ رسائی ہونی چاہئیں، یا آپ `<ocean-assets-dir>` کے ذریعے کہیں اور اشارہ کر سکتے ہیں (دیکھیں [Assets](#assets))۔
 
@@ -54,7 +54,7 @@ a-starry-sky ہی اسے اپنی بہترین شکل دیتا ہے: یہ سور
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **[a-starry-sky](https://github.com/Dante83/A-Starry-Sky) کے ساتھ** — شدید سفارش کی جاتی ہے؛
@@ -63,7 +63,7 @@ a-starry-sky ہی اسے اپنی بہترین شکل دیتا ہے: یہ سور
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html

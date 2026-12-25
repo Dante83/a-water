@@ -41,7 +41,7 @@ Dibuat untuk [A-Frame](https://aframe.io/) **1.8.0+** dan peramban yang mendukun
 
 ## Pemasangan
 
-Salin `dist/a-restless-ocean.v0.3.1.min.js` ke dalam proyek Anda, dan salin isi folder `assets/` ke `image-dir/a-water-assets/`. Ini adalah tekstur buih dan peta caustic — keduanya harus dapat dijangkau di `./image-dir/a-water-assets/` relatif terhadap file HTML Anda, atau Anda dapat menunjuk ke lokasi lain dengan `<ocean-assets-dir>` (lihat [Aset](#assets)).
+Salin `dist/a-restless-ocean.v0.3.2.min.js` ke dalam proyek Anda, dan salin isi folder `assets/` ke `image-dir/a-water-assets/`. Ini adalah tekstur buih dan peta caustic — keduanya harus dapat dijangkau di `./image-dir/a-water-assets/` relatif terhadap file HTML Anda, atau Anda dapat menunjuk ke lokasi lain dengan `<ocean-assets-dir>` (lihat [Aset](#assets)).
 
 Membangun dari sumber: versi berada di `src/python/version.txt` (hanya `0.3.1`). Sunting berkas itu dan jalankan `python3 src/python/make-combined.py`. Perintah itu menulis `.js`/`.min.js` yang berversi, menimpa salinan `.master.js`/`.master.min.js` yang stabil, dan menghapus berkas versi sebelumnya dari `dist/`.
 
@@ -49,7 +49,7 @@ Membangun dari sumber: versi berada di `src/python/version.txt` (hanya `0.3.1`).
 
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 **Dengan [a-starry-sky](https://github.com/Dante83/A-Starry-Sky)** — sangat direkomendasikan;
@@ -58,7 +58,7 @@ lihat [Prasyarat](#prerequisites). Muat sebelum laut, lalu hubungkan keduanya:
 ```html
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="path/to/a-starry-sky.min.js"></script>
-<script src="path/to/a-restless-ocean.v0.3.1.min.js"></script>
+<script src="path/to/a-restless-ocean.v0.3.2.min.js"></script>
 ```
 
 ```html
